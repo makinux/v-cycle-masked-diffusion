@@ -1,0 +1,39 @@
+services:
+  # ローカル(CPU)での単体テスト・開発用: docker compose run --rm phase0
+  phase0:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.cpu
+    image: vcycle-phase0:cpu
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+
+  # 対話シェル: docker compose run --rm shell
+  shell:
+    image: vcycle-phase0:cpu
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.cpu
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    entrypoint: ["bash"]
+
+  # GPU 実験機用: docker compose --profile gpu run --rm phase0-gpu
+  phase0-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gpu
+    image: vcycle-phase0:gpu
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

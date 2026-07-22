@@ -1,0 +1,14 @@
+# phase0 CPU 環境(ローカル開発・単体テスト用)
+# ソースはイメージに含めない(docker-compose がリポジトリを /workspace にマウントする)
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# 依存は phase0/requirements.txt と同期させること(環境イメージ側が正)
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.12.1 \
+    && pip install numpy scipy pandas pyarrow pytest
+
+WORKDIR /workspace
+CMD ["python", "-m", "pytest", "phase0/tests", "-q"]

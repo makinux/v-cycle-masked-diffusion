@@ -1,0 +1,18 @@
+# phase0 GPU 環境(W1 以降の実験機 A100/H100 用)
+#
+# 注意: BASE_IMAGE の既定タグは W1 セットアップ時に実在確認し、確定タグを
+# phase0/SETUP.md に記録すること(プロトコル §1 チェックリスト)。
+# torch のマイナー版は CPU 環境(2.12.1)と一致させる。
+ARG BASE_IMAGE=pytorch/pytorch:2.12.1-cuda12.8-cudnn9-runtime
+FROM ${BASE_IMAGE}
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# 実験本番で追加が必要な依存(transformers 等のモデルアダプタ依存)は
+# W1 で phase0/requirements.txt に固定してからここに反映する
+RUN pip install numpy scipy pandas pyarrow pytest
+
+WORKDIR /workspace
+CMD ["python", "-m", "pytest", "phase0/tests", "-q"]
