@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv*/
+phase0/data/cache/
+phase0/data/corpus/
+*.parquet
+*.log
+pytest-cache-files-*/
+phase0/.pytest-tmp/

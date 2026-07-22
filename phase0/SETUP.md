@@ -25,11 +25,25 @@ Docker Hub `pytorch/pytorch` の 2.12 系タグを確認(§1 チェックリス�
 - **採用: `2.12.1-cuda12.6-cudnn9-runtime`**(理由: A100/H100 のドライバ互換範囲が最も広い。CUDA 13 系は実験機のドライバ版を W1 で確認してから検討)
 - torch のバージョンは CPU 環境(2.12.1)と一致
 
+## M-C(タイブレーク用モデル)の事前固定(2026-07-22)
+
+- **主候補として固定: SMDM 1.1B**(ML-GSAI、スクラッチ学習の masked diffusion。1B 級というプロトコル §1 のサイズ要件に合致)。正確な HF リポジトリ ID は実験機でのダウンロード時に確認し本欄に追記する
+- **条件付き副候補(事前登録)**: DiffuGPT-355M(GPT-2 からの AR 適応)。**M-A(スクラッチ系)と M-B(AR 適応系)の分割が「スクラッチ vs 適応」の軸に沿った場合のみ**、SMDM に加えて DiffuGPT でも再判定する(SMDM はスクラッチ系で M-A と系譜が近いため、この分割軸では単独で判定力を持たないという理由。いま事前に規則化しておく)
+- 検討した代替: kuleshov-group/mdlm-owt(~110M、独立実装だが小さすぎる)、DiffuLLaMA-7B(タイブレークには大きすぎる)
+
+## コーパス取得と manifest 凍結(2026-07-22 実施)
+
+- **FineWeb-Edu に公式 validation split が存在しない**ため、`sample-10BT` config の train split をストリーミング順で先頭から走査した範囲を凍結 provenance とする(範囲は manifest_summary.json に記録)。**フェーズ1 の学習データはこの範囲を除外すること**(研究計画側への申し送り)
+- PG19 は validation split を使用。ロード失敗時は fineweb のみで充足し deviation として記録
+- セル構成: L ∈ {2048, 4096, 8192} × (tuning 32 / eval プール 256 / holdout H 128) + rollout プロンプト 128(全セルと非交差)。適格性 = min(LLaDA tokenizer 長, Dream tokenizer 長) ≥ L、割当は長い順
+- 8192 セルは充足不能の場合 eval プール → holdout → tuning の順で縮小し shortfall を記録(8192 は探索扱いのため)
+- manifest は `phase0/src/data.py` の SHA-256 署名付き形式(manifest_L{2048,4096,8192}.json + manifest_prompts.json)。**コーパス本文はコミットしない**(.gitignore 済み、内容ハッシュのみ manifest に凍結)
+
 ## 残り W1 項目(未実施)
 
 - [ ] 実験機での実アーキ仕様 config 確認(LLaDA-8B / Dream-7B の層数・Q/KV head・訓練コンテキスト長)
 - [ ] 公式スケジューラの再現一致確認
-- [ ] M-C(タイブレーク用 1B 級 MDLM)の事前固定
+- [ ] M-C の HF リポジトリ ID 確認とダウンロード検証(モデル自体は SMDM 1.1B に固定済み)
 - [ ] BA-Att / PulseCol 忠実実装の受け入れテスト(実装は 2026-07-22 に着手済み)
 - [ ] 1% dry-run と予算再積算(GPU 機種別)
 - [ ] holdout H の manifest 凍結(実コーパス取得後)
