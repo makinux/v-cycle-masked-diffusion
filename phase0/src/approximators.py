@@ -1,0 +1,909 @@
+"""Pure, synthetic-tensor attention approximators used by phase 0.
+
+Every public approximator accepts per-head tensors shaped ``[L, d]`` or
+``[H, L, d]`` and returns both the approximated output and measured FLOPs.
+Sparse methods always mask logits before softmax.  Rows with no valid key are
+defined as zero rather than NaN.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from math import ceil, log, sqrt
+from typing import Any, Literal, Sequence
+
+import torch
+from torch import Tensor
+
+from .flops import FlopCount, attention_flops
+
+RoutingMode = Literal["G-a", "G-b", "query_head", "kv_group"]
+
+
+@dataclass(frozen=True)
+class AttentionResult:
+    output: Tensor
+    flops: FlopCount
+    weights: Tensor
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def __iter__(self):
+        """Allow ``output, flops = result`` while retaining weights metadata."""
+
+        yield self.output
+        yield self.flops
+
+
+@dataclass(frozen=True)
+class _Inputs:
+    q: Tensor
+    k: Tensor
+    v: Tensor
+    valid: Tensor
+    masked: Tensor
+    head_map: Tensor
+    squeeze: bool
+
+
+def _prepare(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None,
+    token_masked: Tensor | None,
+) -> _Inputs:
+    if q.ndim not in (2, 3) or k.ndim not in (2, 3) or v.ndim != k.ndim:
+        raise ValueError("Q/K/V must all be [L,d] or [H,L,d]")
+    squeeze = q.ndim == 2
+    q3 = q.unsqueeze(0) if q.ndim == 2 else q
+    k3 = k.unsqueeze(0) if k.ndim == 2 else k
+    v3 = v.unsqueeze(0) if v.ndim == 2 else v
+    if k3.shape != v3.shape or q3.shape[-1] != k3.shape[-1]:
+        raise ValueError("K/V shapes and Q/K head dimensions must agree")
+    hq, _, _ = q3.shape
+    hkv, lk, _ = k3.shape
+    if hq % hkv:
+        raise ValueError("the number of query heads must be divisible by KV heads")
+    if key_valid_mask is None:
+        valid = torch.ones((hkv, lk), dtype=torch.bool, device=k3.device)
+    else:
+        valid = torch.as_tensor(key_valid_mask, dtype=torch.bool, device=k3.device)
+        if valid.ndim == 1:
+            valid = valid.unsqueeze(0).expand(hkv, -1)
+        if valid.shape != (hkv, lk):
+            raise ValueError("key_valid_mask must be [L] or [H_kv,L]")
+    if token_masked is None:
+        masked = torch.zeros((hkv, lk), dtype=torch.bool, device=k3.device)
+    else:
+        masked = torch.as_tensor(token_masked, dtype=torch.bool, device=k3.device)
+        if masked.ndim == 1:
+            masked = masked.unsqueeze(0).expand(hkv, -1)
+        if masked.shape != (hkv, lk):
+            raise ValueError("token_masked must be [L] or [H_kv,L]")
+    group = hq // hkv
+    head_map = torch.arange(hq, device=q3.device) // group
+    return _Inputs(q3, k3, v3, valid, masked, head_map, squeeze)
+
+
+def _finish(x: _Inputs, output: Tensor, weights: Tensor, flops: FlopCount, **metadata: Any) -> AttentionResult:
+    if not torch.isfinite(output).all() or not torch.isfinite(weights).all():
+        raise FloatingPointError("attention approximation produced NaN or Inf")
+    if x.squeeze:
+        output = output.squeeze(0)
+        weights = weights.squeeze(0)
+    return AttentionResult(output=output, weights=weights, flops=flops, metadata=metadata)
+
+
+def _masked_softmax(logits: Tensor, keep: Tensor) -> Tensor:
+    masked_logits = logits.masked_fill(~keep, -torch.inf)
+    any_key = keep.any(dim=-1, keepdim=True)
+    safe_logits = torch.where(any_key, masked_logits, torch.zeros_like(masked_logits))
+    probs = torch.softmax(safe_logits, dim=-1)
+    return torch.where(any_key, probs, torch.zeros_like(probs))
+
+
+def _dense_tensors(x: _Inputs) -> tuple[Tensor, Tensor, Tensor]:
+    mapped_k = x.k.index_select(0, x.head_map)
+    mapped_v = x.v.index_select(0, x.head_map)
+    logits = torch.matmul(x.q, mapped_k.transpose(-1, -2)) / sqrt(x.q.shape[-1])
+    keep = x.valid.index_select(0, x.head_map)[:, None, :].expand_as(logits)
+    weights = _masked_softmax(logits, keep)
+    return weights @ mapped_v, weights, keep
+
+
+def _dense_interactions(x: _Inputs) -> int:
+    return x.q.shape[1] * int(x.valid.index_select(0, x.head_map).sum().item())
+
+
+def dense_attention(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+) -> AttentionResult:
+    """Reference scaled dot-product attention with padding-safe softmax."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    output, weights, _ = _dense_tensors(x)
+    flops = attention_flops(_dense_interactions(x), x.q.shape[-1])
+    return _finish(x, output, weights, flops, method="dense")
+
+
+def _block_ids(length: int, group_size: int, offset: int) -> list[int]:
+    if group_size <= 0:
+        raise ValueError("group size must be positive")
+    return [(i + offset) // group_size for i in range(length)]
+
+
+def _parameter(primary: int | None, alias: int | None, name: str, default: int | None = None) -> int:
+    if primary is not None and alias is not None and primary != alias:
+        raise ValueError(f"conflicting values for {name}")
+    value = primary if primary is not None else alias if alias is not None else default
+    if value is None or value <= 0:
+        raise ValueError(f"{name} must be positive")
+    return int(value)
+
+
+def _key_and_k_alias(key: Tensor | None, k: int | Tensor | None) -> tuple[Tensor, int | None]:
+    """Support both ``topk(Q,K,V,k=...)`` and keyword ``k=K, top_k=...``."""
+
+    if key is None and isinstance(k, Tensor):
+        return k, None
+    if key is None:
+        raise ValueError("the key tensor is required")
+    if isinstance(k, Tensor):
+        raise ValueError("key tensor was supplied twice")
+    return key, k
+
+
+def _pool_groups(x: _Inputs, kv_head: int, group_size: int, offset: int, separate_mc: bool) -> list[Tensor]:
+    ids = _block_ids(x.k.shape[1], group_size, offset)
+    groups: dict[tuple[int, int], list[int]] = {}
+    for i, block in enumerate(ids):
+        if not bool(x.valid[kv_head, i]):
+            continue
+        channel = int(x.masked[kv_head, i].item()) if separate_mc else 0
+        groups.setdefault((block, channel), []).append(i)
+    return [torch.tensor(indices, device=x.k.device, dtype=torch.long) for indices in groups.values()]
+
+
+def _mean_pool_impl(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None,
+    token_masked: Tensor | None,
+    *,
+    group_size: int,
+    offset: int,
+    separate_mc: bool,
+) -> AttentionResult:
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    hq, lq, d = x.q.shape
+    lk = x.k.shape[1]
+    outputs = torch.zeros((hq, lq, d), dtype=x.q.dtype, device=x.q.device)
+    expanded = torch.zeros((hq, lq, lk), dtype=x.q.dtype, device=x.q.device)
+    groups_by_kv = [_pool_groups(x, h, group_size, offset, separate_mc) for h in range(x.k.shape[0])]
+    preprocessing = 0
+    for kvh, groups in enumerate(groups_by_kv):
+        n_valid = sum(int(idx.numel()) for idx in groups)
+        preprocessing += 2 * d * (n_valid + len(groups))
+    interactions = 0
+    scatter = 0
+    for qh in range(hq):
+        kvh = int(x.head_map[qh])
+        groups = groups_by_kv[kvh]
+        if not groups:
+            continue
+        pooled_k = torch.stack([x.k[kvh, idx].mean(0) for idx in groups])
+        pooled_v = torch.stack([x.v[kvh, idx].mean(0) for idx in groups])
+        counts = torch.tensor([idx.numel() for idx in groups], dtype=x.q.dtype, device=x.q.device)
+        logits = x.q[qh] @ pooled_k.T / sqrt(d) + counts.log()
+        super_weights = torch.softmax(logits, dim=-1)
+        outputs[qh] = super_weights @ pooled_v
+        for j, idx in enumerate(groups):
+            expanded[qh, :, idx] = super_weights[:, j, None] / counts[j]
+        interactions += lq * len(groups)
+        scatter += lq * sum(int(idx.numel()) for idx in groups)
+    base = attention_flops(interactions, d, scatter=scatter)
+    flops = base + FlopCount(preprocessing=preprocessing)
+    return _finish(
+        x, outputs, expanded, flops,
+        method="mean_pool_mc" if separate_mc else "mean_pool",
+        group_size=group_size, offset=offset,
+    )
+
+
+def mean_pool(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    group_size: int | None = None,
+    g: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Block mean pooling with ``+log(actual non-empty count)`` correction."""
+
+    group_size = _parameter(group_size, g, "g", 8)
+    return _mean_pool_impl(
+        q, k, v, key_valid_mask, token_masked,
+        group_size=group_size, offset=offset, separate_mc=False,
+    )
+
+
+def mean_pool_mc(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    group_size: int | None = None,
+    g: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Pool masked and clean keys into separate channels inside each block."""
+
+    group_size = _parameter(group_size, g, "g", 8)
+    return _mean_pool_impl(
+        q, k, v, key_valid_mask, token_masked,
+        group_size=group_size, offset=offset, separate_mc=True,
+    )
+
+
+def nystrom(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    num_landmarks: int | None = None,
+    m: int | None = None,
+    offset: int = 0,
+    pinv_rcond: float = 1e-6,
+) -> AttentionResult:
+    """Nyström attention using contiguous segment-mean landmarks and a pinv."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    num_landmarks = _parameter(num_landmarks, m, "m", 64)
+    if x.q.shape[1] != x.k.shape[1]:
+        raise ValueError("Nyström segment landmarks require self-attention lengths")
+    # The full-landmark endpoint is intentionally the dense implementation: it
+    # is the identity endpoint and avoids avoidable pinv roundoff in §8 tests.
+    if num_landmarks >= x.k.shape[1]:
+        result = dense_attention(q, k, v, key_valid_mask, token_masked)
+        return AttentionResult(result.output, result.flops, result.weights, {"method": "nystrom", "identity_endpoint": True})
+    hq, length, d = x.q.shape
+    output = torch.zeros((hq, length, d), dtype=x.q.dtype, device=x.q.device)
+    weights = torch.zeros((hq, length, length), dtype=x.q.dtype, device=x.q.device)
+    qk_flops = softmax_flops = av_flops = preprocessing = 0
+    for qh in range(hq):
+        kvh = int(x.head_map[qh])
+        valid_idx = torch.nonzero(x.valid[kvh], as_tuple=False).flatten()
+        if valid_idx.numel() == 0:
+            continue
+        if offset:
+            valid_idx = torch.roll(valid_idx, shifts=-offset)
+        m = min(num_landmarks, int(valid_idx.numel()))
+        segments = [part for part in torch.tensor_split(valid_idx, m) if part.numel()]
+        q_land = torch.stack([x.q[qh, idx].mean(0) for idx in segments])
+        k_land = torch.stack([x.k[kvh, idx].mean(0) for idx in segments])
+        a = torch.softmax(x.q[qh] @ k_land.T / sqrt(d), dim=-1)
+        b = torch.softmax(q_land @ k_land.T / sqrt(d), dim=-1)
+        c_logits = q_land @ x.k[kvh].T / sqrt(d)
+        c_keep = x.valid[kvh][None, :].expand(m, -1)
+        c = _masked_softmax(c_logits, c_keep)
+        approx = a @ torch.linalg.pinv(b, rtol=pinv_rcond) @ c
+        approx = approx.clamp_min(0)
+        row_sum = approx.sum(-1, keepdim=True)
+        approx = torch.where(row_sum > 0, approx / row_sum.clamp_min(torch.finfo(approx.dtype).tiny), approx)
+        output[qh] = approx @ x.v[kvh]
+        weights[qh] = approx
+        valid_count = int(valid_idx.numel())
+        qk_flops += 2 * d * (length * m + m * m + m * valid_count)
+        softmax_flops += 5 * (length * m + m * m + m * valid_count)
+        av_flops += 2 * d * length * valid_count
+        preprocessing += 2 * d * valid_count + 4 * length * m * m + 8 * m**3
+    flops = FlopCount(qk=qk_flops, softmax=softmax_flops, av=av_flops, preprocessing=preprocessing)
+    return _finish(x, output, weights, flops, method="nystrom", num_landmarks=num_landmarks, offset=offset)
+
+
+def _window_keep(length_q: int, length_k: int, width: int, offset: int, device: torch.device) -> Tensor:
+    if width <= 0:
+        raise ValueError("window width must be positive")
+    if width >= length_k:
+        return torch.ones((length_q, length_k), dtype=torch.bool, device=device)
+    left = (width - 1) // 2
+    right = width - left - 1
+    qi = torch.arange(length_q, device=device)[:, None] + offset
+    kj = torch.arange(length_k, device=device)[None, :]
+    return (kj >= qi - left) & (kj <= qi + right)
+
+
+def _apply_sparse(
+    x: _Inputs,
+    keep: Tensor,
+    *,
+    qk_interactions: int | None = None,
+    selection: int = 0,
+    preprocessing: int = 0,
+    method: str,
+    metadata: dict[str, Any] | None = None,
+) -> AttentionResult:
+    hq, _, d = x.q.shape
+    if keep.ndim == 2:
+        keep = keep.unsqueeze(0).expand(hq, -1, -1)
+    valid = x.valid.index_select(0, x.head_map)[:, None, :]
+    keep = keep & valid
+    mapped_k = x.k.index_select(0, x.head_map)
+    mapped_v = x.v.index_select(0, x.head_map)
+    logits = torch.matmul(x.q, mapped_k.transpose(-1, -2)) / sqrt(d)
+    weights = _masked_softmax(logits, keep)
+    output = weights @ mapped_v
+    edges = int(keep.sum().item())
+    full_valid = torch.equal(keep, valid.expand_as(keep))
+    base = attention_flops(edges, d, scatter=0 if full_valid else edges)
+    if qk_interactions is not None:
+        base = FlopCount(qk=2 * d * qk_interactions, softmax=base.softmax, av=base.av)
+    flops = base + FlopCount(selection=selection, preprocessing=preprocessing)
+    return _finish(x, output, weights, flops, method=method, **(metadata or {}))
+
+
+def sliding_window(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    window_width: int | None = None,
+    w: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Symmetric window where ``window_width`` is the retained total width."""
+
+    window_width = _parameter(window_width, w, "w")
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    keep = _window_keep(x.q.shape[1], x.k.shape[1], window_width, offset, x.q.device)
+    return _apply_sparse(x, keep, method="sliding_window", metadata={"window_width": window_width, "offset": offset})
+
+
+def _routing_scores(x: _Inputs, routing: RoutingMode) -> tuple[Tensor, int]:
+    """Return candidate scores [Hq,Lq,Lk] and score-computation interactions."""
+
+    if routing not in {"G-a", "G-b", "query_head", "kv_group"}:
+        raise ValueError("routing must be G-a/query_head or G-b/kv_group")
+    mode = "G-a" if routing in {"G-a", "query_head"} else "G-b"
+    d = x.q.shape[-1]
+    if mode == "G-a":
+        mapped_k = x.k.index_select(0, x.head_map)
+        scores = torch.matmul(x.q, mapped_k.transpose(-1, -2)) / sqrt(d)
+        return scores, _dense_interactions(x)
+    scores = torch.empty((x.q.shape[0], x.q.shape[1], x.k.shape[1]), dtype=x.q.dtype, device=x.q.device)
+    score_edges = 0
+    for kvh in range(x.k.shape[0]):
+        members = torch.nonzero(x.head_map == kvh, as_tuple=False).flatten()
+        shared_q = x.q.index_select(0, members).mean(0)
+        shared = shared_q @ x.k[kvh].T / sqrt(d)
+        scores[members] = shared
+        score_edges += x.q.shape[1] * int(x.valid[kvh].sum().item())
+    return scores, score_edges
+
+
+def _topk_keep(scores: Tensor, valid: Tensor, k: int) -> Tensor:
+    if k <= 0:
+        raise ValueError("k must be positive")
+    hq, lq, lk = scores.shape
+    keep = torch.zeros((hq, lq, lk), dtype=torch.bool, device=scores.device)
+    for h in range(hq):
+        candidates = torch.nonzero(valid[h], as_tuple=False).flatten()
+        amount = min(k, int(candidates.numel()))
+        if amount:
+            chosen = torch.topk(scores[h, :, candidates], amount, dim=-1, sorted=False).indices
+            keep[h].scatter_(1, candidates[chosen], True)
+    return keep
+
+
+def topk(
+    q: Tensor,
+    key: Tensor | None = None,
+    v: Tensor | None = None,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    top_k: int | None = None,
+    k: int | Tensor | None = None,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """Oracle top-k; full candidate scoring is included in the FLOPs record."""
+
+    key, k_alias = _key_and_k_alias(key, k)
+    if v is None:
+        raise ValueError("the value tensor is required")
+    top_k = _parameter(top_k, k_alias, "k")
+    x = _prepare(q, key, v, key_valid_mask, token_masked)
+    valid = x.valid.index_select(0, x.head_map)
+    if top_k >= x.k.shape[1]:
+        return _apply_sparse(x, torch.ones((x.q.shape[1], x.k.shape[1]), dtype=torch.bool, device=x.q.device), method="topk", metadata={"top_k": top_k, "routing": routing})
+    scores, scored_edges = _routing_scores(x, routing)
+    keep = _topk_keep(scores, valid, top_k)
+    comparisons = x.q.shape[0] * x.q.shape[1] * x.k.shape[1]
+    if routing in {"G-a", "query_head"}:
+        qk_edges = scored_edges
+        selection = comparisons
+    else:
+        qk_edges = int(keep.sum().item())
+        selection = 2 * x.q.shape[-1] * scored_edges + comparisons
+    return _apply_sparse(
+        x, keep, qk_interactions=qk_edges, selection=selection,
+        method="topk", metadata={"top_k": top_k, "offset": offset, "routing": routing},
+    )
+
+
+def block_sparse(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    block_size: int,
+    num_blocks: int | None = None,
+    block_fraction: float | None = None,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """Diagnostic block sparsity selected by query-to-mean-block scores."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    if block_size <= 0:
+        raise ValueError("block_size must be positive")
+    block_ids = _block_ids(x.k.shape[1], block_size, offset)
+    unique_blocks = list(dict.fromkeys(block_ids))
+    total_blocks = len(unique_blocks)
+    if num_blocks is None:
+        if block_fraction is None or not 0 < block_fraction <= 1:
+            raise ValueError("specify num_blocks or a fraction in (0,1]")
+        num_blocks = max(1, ceil(block_fraction * total_blocks))
+    if num_blocks <= 0:
+        raise ValueError("num_blocks must be positive")
+    if num_blocks >= total_blocks:
+        return _apply_sparse(
+            x, torch.ones((x.q.shape[1], x.k.shape[1]), dtype=torch.bool, device=x.q.device),
+            method="block_sparse", metadata={"block_size": block_size, "num_blocks": num_blocks},
+        )
+    hq, lq, d = x.q.shape
+    keep = torch.zeros((hq, lq, x.k.shape[1]), dtype=torch.bool, device=x.q.device)
+    preprocessing = selection = 0
+    per_kv_blocks: list[list[Tensor]] = []
+    per_kv_means: list[Tensor] = []
+    for kvh in range(x.k.shape[0]):
+        blocks = []
+        for block in unique_blocks:
+            idx = torch.tensor(
+                [i for i, b in enumerate(block_ids) if b == block and bool(x.valid[kvh, i])],
+                dtype=torch.long, device=x.q.device,
+            )
+            if idx.numel():
+                blocks.append(idx)
+        per_kv_blocks.append(blocks)
+        per_kv_means.append(torch.stack([x.k[kvh, idx].mean(0) for idx in blocks]) if blocks else x.k.new_empty((0, d)))
+        preprocessing += d * (sum(int(i.numel()) for i in blocks) + len(blocks))
+    mode_a = routing in {"G-a", "query_head"}
+    for kvh in range(x.k.shape[0]):
+        members = torch.nonzero(x.head_map == kvh, as_tuple=False).flatten()
+        blocks, means = per_kv_blocks[kvh], per_kv_means[kvh]
+        if not blocks:
+            continue
+        route_queries = x.q.index_select(0, members) if mode_a else x.q.index_select(0, members).mean(0, keepdim=True)
+        scores = route_queries @ means.T / sqrt(d)
+        take = min(num_blocks, len(blocks))
+        chosen = torch.topk(scores, take, dim=-1, sorted=False).indices
+        for local_h, qh in enumerate(members.tolist()):
+            source_h = local_h if mode_a else 0
+            for row in range(lq):
+                for block_idx in chosen[source_h, row].tolist():
+                    keep[qh, row, per_kv_blocks[kvh][block_idx]] = True
+        selection += scores.numel() * 2 * d + scores.numel()
+    return _apply_sparse(
+        x, keep, selection=selection, preprocessing=preprocessing,
+        method="block_sparse",
+        metadata={"block_size": block_size, "num_blocks": num_blocks, "offset": offset, "routing": routing},
+    )
+
+
+def column_sparse(
+    q: Tensor,
+    key: Tensor | None = None,
+    v: Tensor | None = None,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    num_columns: int | None = None,
+    k: int | Tensor | None = None,
+    refresh: bool = True,
+    cached_indices: Tensor | None = None,
+    refresh_period: int = 1,
+    offset: int = 0,
+    routing: RoutingMode = "G-b",
+) -> AttentionResult:
+    """Column sparse attention with an explicit refresh/cache interface."""
+
+    key, k_alias = _key_and_k_alias(key, k)
+    if v is None:
+        raise ValueError("the value tensor is required")
+    num_columns = _parameter(num_columns, k_alias, "k")
+    x = _prepare(q, key, v, key_valid_mask, token_masked)
+    if refresh_period <= 0:
+        raise ValueError("refresh_period must be positive")
+    hq, lq, d = x.q.shape
+    valid = x.valid.index_select(0, x.head_map)
+    selection = 0
+    if refresh:
+        scores, score_edges = _routing_scores(x, routing)
+        global_scores = scores.mean(dim=1)
+        chosen_rows = []
+        for h in range(hq):
+            candidates = torch.nonzero(valid[h], as_tuple=False).flatten()
+            take = min(num_columns, int(candidates.numel()))
+            idx = candidates[torch.topk(global_scores[h, candidates], take, sorted=False).indices] if take else candidates
+            chosen_rows.append(idx)
+        width = max((int(i.numel()) for i in chosen_rows), default=0)
+        chosen = torch.full((hq, width), -1, dtype=torch.long, device=x.q.device)
+        for h, idx in enumerate(chosen_rows):
+            chosen[h, : idx.numel()] = idx
+        selection = 2 * d * score_edges + global_scores.numel()
+    else:
+        if cached_indices is None:
+            raise ValueError("cached_indices are required when refresh=False")
+        chosen = torch.as_tensor(cached_indices, dtype=torch.long, device=x.q.device)
+        if chosen.ndim == 1:
+            chosen = chosen.unsqueeze(0).expand(hq, -1)
+        if chosen.shape[0] == x.k.shape[0]:
+            chosen = chosen.index_select(0, x.head_map)
+        if chosen.shape[0] != hq:
+            raise ValueError("cached indices need one row per query or KV head")
+    keep = torch.zeros((hq, lq, x.k.shape[1]), dtype=torch.bool, device=x.q.device)
+    for h in range(hq):
+        idx = chosen[h]
+        idx = idx[(idx >= 0) & (idx < x.k.shape[1])]
+        idx = idx[valid[h, idx]]
+        if offset and idx.numel():
+            idx = (idx + offset) % x.k.shape[1]
+            idx = idx[valid[h, idx]]
+        keep[h, :, idx] = True
+    result = _apply_sparse(
+        x, keep, selection=selection, method="column_sparse",
+        metadata={
+            "num_columns": num_columns, "refresh": refresh,
+            "refresh_period": refresh_period, "cached_indices": chosen.detach().clone(),
+            "routing": routing,
+        },
+    )
+    return result
+
+
+def hybrid_topk(
+    q: Tensor,
+    key: Tensor | None = None,
+    v: Tensor | None = None,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    window_width: int | None = None,
+    far_top_k: int | None = None,
+    w: int | None = None,
+    k: int | Tensor | None = None,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """Exact local window plus oracle top-k over the disjoint far field."""
+
+    key, k_alias = _key_and_k_alias(key, k)
+    if v is None:
+        raise ValueError("the value tensor is required")
+    window_width = _parameter(window_width, w, "w")
+    far_top_k = _parameter(far_top_k, k_alias, "k")
+    x = _prepare(q, key, v, key_valid_mask, token_masked)
+    local = _window_keep(x.q.shape[1], x.k.shape[1], window_width, offset, x.q.device)
+    if window_width >= x.k.shape[1]:
+        return _apply_sparse(x, local, method="hybrid_topk", metadata={"window_width": window_width, "far_top_k": far_top_k})
+    scores, score_edges = _routing_scores(x, routing)
+    valid = x.valid.index_select(0, x.head_map)[:, None, :]
+    far_valid = valid & ~local.unsqueeze(0)
+    far_keep = torch.zeros_like(far_valid)
+    if far_top_k <= 0:
+        raise ValueError("far_top_k must be positive")
+    for h in range(x.q.shape[0]):
+        for row in range(x.q.shape[1]):
+            candidates = torch.nonzero(far_valid[h, row], as_tuple=False).flatten()
+            take = min(far_top_k, int(candidates.numel()))
+            if take:
+                chosen = torch.topk(scores[h, row, candidates], take, sorted=False).indices
+                far_keep[h, row, candidates[chosen]] = True
+    keep = local.unsqueeze(0) | far_keep
+    qk_edges = score_edges if routing in {"G-a", "query_head"} else int(keep.sum().item())
+    selection = scores.numel()
+    if routing in {"G-b", "kv_group"}:
+        selection += 2 * x.q.shape[-1] * score_edges
+    return _apply_sparse(
+        x, keep, qk_interactions=qk_edges, selection=selection,
+        method="hybrid_topk",
+        metadata={"window_width": window_width, "far_top_k": far_top_k, "offset": offset, "routing": routing},
+    )
+
+
+def hybrid_pool(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    group_size: int | None = None,
+    window_width: int | None = None,
+    g: int | None = None,
+    w: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Exact local keys plus non-overlapping pooled far-field components."""
+
+    group_size = _parameter(group_size, g, "g")
+    window_width = _parameter(window_width, w, "w")
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    if window_width >= x.k.shape[1]:
+        return _apply_sparse(
+            x, torch.ones((x.q.shape[1], x.k.shape[1]), dtype=torch.bool, device=x.q.device),
+            method="hybrid_pool", metadata={"group_size": group_size, "window_width": window_width},
+        )
+    hq, lq, d = x.q.shape
+    lk = x.k.shape[1]
+    local_mask = _window_keep(lq, lk, window_width, offset, x.q.device)
+    ids = _block_ids(lk, group_size, offset)
+    output = torch.zeros((hq, lq, d), dtype=x.q.dtype, device=x.q.device)
+    expanded = torch.zeros((hq, lq, lk), dtype=x.q.dtype, device=x.q.device)
+    interactions = scatter = preprocessing = 0
+    for qh in range(hq):
+        kvh = int(x.head_map[qh])
+        for row in range(lq):
+            local = torch.nonzero(local_mask[row] & x.valid[kvh], as_tuple=False).flatten()
+            far_groups: dict[int, list[int]] = {}
+            for j in range(lk):
+                if bool(x.valid[kvh, j]) and not bool(local_mask[row, j]):
+                    far_groups.setdefault(ids[j], []).append(j)
+            components_k: list[Tensor] = [x.k[kvh, j] for j in local.tolist()]
+            components_v: list[Tensor] = [x.v[kvh, j] for j in local.tolist()]
+            component_idx: list[Tensor] = [torch.tensor([j], device=x.q.device) for j in local.tolist()]
+            corrections = [0.0] * len(components_k)
+            for members in far_groups.values():
+                idx = torch.tensor(members, dtype=torch.long, device=x.q.device)
+                components_k.append(x.k[kvh, idx].mean(0))
+                components_v.append(x.v[kvh, idx].mean(0))
+                component_idx.append(idx)
+                corrections.append(log(len(members)))
+                preprocessing += 2 * d * (len(members) + 1)
+            if not components_k:
+                continue
+            ck = torch.stack(components_k)
+            cv = torch.stack(components_v)
+            corr = torch.tensor(corrections, dtype=x.q.dtype, device=x.q.device)
+            logits = x.q[qh, row] @ ck.T / sqrt(d) + corr
+            probs = torch.softmax(logits, dim=-1)
+            output[qh, row] = probs @ cv
+            for z, idx in enumerate(component_idx):
+                expanded[qh, row, idx] = probs[z] / idx.numel()
+            interactions += len(components_k)
+            scatter += sum(int(i.numel()) for i in component_idx)
+    flops = attention_flops(interactions, d, scatter=scatter) + FlopCount(preprocessing=preprocessing)
+    return _finish(
+        x, output, expanded, flops, method="hybrid_pool",
+        group_size=group_size, window_width=window_width, offset=offset,
+    )
+
+
+def random_projection(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    rank: int | None = None,
+    r: int | None = None,
+    seed: int = 0,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """Training-free Linformer-style fixed random sequence projection."""
+
+    rank = _parameter(rank, r, "r")
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    hq, lq, d = x.q.shape
+    lk = x.k.shape[1]
+    r = min(rank, lk)
+    if routing not in {"G-a", "G-b", "query_head", "kv_group"}:
+        raise ValueError("routing must be G-a/query_head or G-b/kv_group")
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    projection_logits = torch.randn((x.k.shape[0], r, lk), generator=generator, dtype=torch.float32)
+    projection_logits = projection_logits.to(device=x.k.device, dtype=x.k.dtype)
+    projection_keep = x.valid[:, None, :].expand_as(projection_logits)
+    projection = _masked_softmax(projection_logits, projection_keep)
+    if offset:
+        projection = torch.roll(projection, shifts=offset, dims=-1)
+        # Rolling may move mass onto padding. Mask and renormalize again.
+        projection = projection.masked_fill(~projection_keep, 0)
+        denominator = projection.sum(-1, keepdim=True)
+        projection = torch.where(
+            denominator > 0,
+            projection / denominator.clamp_min(torch.finfo(projection.dtype).tiny),
+            projection,
+        )
+    projected_k = projection @ x.k
+    projected_v = projection @ x.v
+    pk = projected_k.index_select(0, x.head_map)
+    pv = projected_v.index_select(0, x.head_map)
+    logits = x.q @ pk.transpose(-1, -2) / sqrt(d)
+    weights_r = torch.softmax(logits, dim=-1)
+    output = weights_r @ pv
+    weights = weights_r @ projection.index_select(0, x.head_map)
+    interactions = hq * lq * r
+    preprocessing = 4 * x.k.shape[0] * r * lk * d + 5 * int(projection_keep.sum().item())
+    flops = attention_flops(interactions, d) + FlopCount(preprocessing=preprocessing)
+    return _finish(
+        x, output, weights, flops, method="random_projection",
+        rank=r, seed=seed, offset=offset, routing=routing,
+    )
+
+
+def random_sparse_null(
+    q: Tensor,
+    key: Tensor | None = None,
+    v: Tensor | None = None,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    retained_keys: int | None = None,
+    k: int | Tensor | None = None,
+    seed: int,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """I-matched random sparse null, sampled only from valid key positions."""
+
+    key, k_alias = _key_and_k_alias(key, k)
+    if v is None:
+        raise ValueError("the value tensor is required")
+    retained_keys = _parameter(retained_keys, k_alias, "k")
+    x = _prepare(q, key, v, key_valid_mask, token_masked)
+    hq, lq, lk = x.q.shape[0], x.q.shape[1], x.k.shape[1]
+    keep = torch.zeros((hq, lq, lk), dtype=torch.bool, device=x.q.device)
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    mode_a = routing in {"G-a", "query_head"}
+    for kvh in range(x.k.shape[0]):
+        members = torch.nonzero(x.head_map == kvh, as_tuple=False).flatten().tolist()
+        candidates = torch.nonzero(x.valid[kvh], as_tuple=False).flatten().cpu()
+        take = min(retained_keys, int(candidates.numel()))
+        routes = len(members) if mode_a else 1
+        for route in range(routes):
+            for row in range(lq):
+                perm = torch.randperm(candidates.numel(), generator=generator)[:take]
+                chosen = candidates[perm].to(x.q.device)
+                if offset and chosen.numel():
+                    chosen = (chosen + offset) % lk
+                    chosen = chosen[x.valid[kvh, chosen]]
+                targets = [members[route]] if mode_a else members
+                for qh in targets:
+                    keep[qh, row, chosen] = True
+    selection = int(keep.sum().item())
+    return _apply_sparse(
+        x, keep, selection=selection, method="random_sparse_null",
+        metadata={"retained_keys": retained_keys, "seed": seed, "offset": offset, "routing": routing},
+    )
+
+
+def uniform_null(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+) -> AttentionResult:
+    """Uniform attention over valid keys."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    hq, lq, d = x.q.shape
+    valid = x.valid.index_select(0, x.head_map)[:, None, :].expand(hq, lq, -1)
+    counts = valid.sum(-1, keepdim=True)
+    weights = torch.where(counts > 0, valid.to(x.q.dtype) / counts.clamp_min(1), torch.zeros_like(valid, dtype=x.q.dtype))
+    output = weights @ x.v.index_select(0, x.head_map)
+    edges = int(valid.sum().item())
+    flops = FlopCount(av=2 * d * edges, preprocessing=edges)
+    return _finish(x, output, weights, flops, method="uniform_null")
+
+
+def mean_pattern_null(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    pattern: Tensor | None = None,
+) -> AttentionResult:
+    """Use a query-independent per-head mean attention pattern."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    dense_output, dense_weights, _ = _dense_tensors(x)
+    del dense_output
+    if pattern is None:
+        base = dense_weights.mean(dim=1, keepdim=True)
+        preprocessing = dense_weights.numel()
+        base_flops = attention_flops(_dense_interactions(x), x.q.shape[-1])
+    else:
+        base = torch.as_tensor(pattern, dtype=x.q.dtype, device=x.q.device)
+        if base.ndim == 1:
+            base = base[None, None, :]
+        if base.ndim == 2:
+            base = base[:, None, :]
+        if base.shape[0] == x.k.shape[0]:
+            base = base.index_select(0, x.head_map)
+        if base.shape != (x.q.shape[0], 1, x.k.shape[1]):
+            raise ValueError("pattern must be [H,L] or [H,1,L]")
+        preprocessing = 0
+        base_flops = FlopCount()
+    valid = x.valid.index_select(0, x.head_map)[:, None, :]
+    base = base.masked_fill(~valid, 0).clamp_min(0)
+    denom = base.sum(-1, keepdim=True)
+    base = torch.where(denom > 0, base / denom.clamp_min(torch.finfo(base.dtype).tiny), torch.zeros_like(base))
+    weights = base.expand(-1, x.q.shape[1], -1)
+    output = weights @ x.v.index_select(0, x.head_map)
+    av = 2 * x.q.shape[-1] * int((weights != 0).sum().item())
+    flops = base_flops + FlopCount(av=av, preprocessing=preprocessing)
+    return _finish(x, output, weights, flops, method="mean_pattern_null")
+
+
+def position_shuffle_null(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    seed: int,
+) -> AttentionResult:
+    """Shuffle dense attention columns among valid positions before applying V."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    _, weights, _ = _dense_tensors(x)
+    shuffled = weights.clone()
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    for qh in range(x.q.shape[0]):
+        kvh = int(x.head_map[qh])
+        valid_idx = torch.nonzero(x.valid[kvh], as_tuple=False).flatten()
+        perm = torch.randperm(valid_idx.numel(), generator=generator).to(x.q.device)
+        shuffled[qh, :, valid_idx] = weights[qh, :, valid_idx[perm]]
+    output = shuffled @ x.v.index_select(0, x.head_map)
+    base = attention_flops(_dense_interactions(x), x.q.shape[-1])
+    flops = base + FlopCount(selection=int(x.valid.sum().item()))
+    return _finish(x, output, shuffled, flops, method="position_shuffle_null", seed=seed)
+
+
+APPROXIMATORS = {
+    "dense": dense_attention,
+    "mean_pool": mean_pool,
+    "mean_pool_mc": mean_pool_mc,
+    "nystrom": nystrom,
+    "hybrid_pool": hybrid_pool,
+    "random_projection": random_projection,
+    "sliding_window": sliding_window,
+    "topk": topk,
+    "block_sparse": block_sparse,
+    "column_sparse": column_sparse,
+    "hybrid_topk": hybrid_topk,
+}
