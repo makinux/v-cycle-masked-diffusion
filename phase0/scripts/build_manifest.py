@@ -18,6 +18,14 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 
+try:
+    # 社内プロキシの TLS 検査環境では certifi ではなく OS 証明書ストアが必要
+    import truststore
+
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
@@ -27,6 +35,7 @@ import importlib.util  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("phase0_data", REPO / "phase0" / "src" / "data.py")
 _data = importlib.util.module_from_spec(_spec)
+sys.modules["phase0_data"] = _data  # dataclass はモジュールが sys.modules に居ることを要求する
 _spec.loader.exec_module(_data)
 create_manifest = _data.create_manifest
 split_document_ids = _data.split_document_ids
@@ -39,18 +48,32 @@ CHARS_PER_TOKEN_LOWER_BOUND = 2.0  # cheap prefilter before tokenizing
 
 
 def load_tokenizers(cache_dir: Path):
-    from huggingface_hub import hf_hub_download
+    # huggingface_hub 1.x の共有 httpx クライアントが閉じられる問題を避けるため、
+    # 公開ファイルは標準ライブラリで直接取得する(URL と SHA-256 を meta に凍結)。
+    from urllib.request import urlopen
     from tokenizers import Tokenizer
 
+    # Dream-org/Dream-v0-Base-7B は tokenizer.json を持たず、Qwen2.5 の BPE
+    # (vocab.json + merges.txt)を継承する。plain text のトークン数は
+    # Qwen/Qwen2.5-7B の tokenizer.json と同一なので、それを代理に使う。
+    # 代理と実トークナイザの残余差は ELIGIBILITY_MARGIN(§main)で吸収する。
     specs = {
-        "llada": "GSAI-ML/LLaDA-8B-Base",
-        "dream": "Dream-org/Dream-v0-Base-7B",
+        "llada": ("GSAI-ML/LLaDA-8B-Base", "tokenizer.json", None),
+        "dream": ("Qwen/Qwen2.5-7B", "tokenizer.json",
+                  "proxy for Dream-org/Dream-v0-Base-7B (inherits Qwen2.5 BPE; no tokenizer.json in Dream repo)"),
     }
+    cache_dir.mkdir(parents=True, exist_ok=True)
     out, meta = {}, {}
-    for name, repo in specs.items():
-        path = hf_hub_download(repo, "tokenizer.json", cache_dir=str(cache_dir))
-        out[name] = Tokenizer.from_file(path)
-        meta[name] = {"repo": repo, "file_sha256": sha256(Path(path).read_bytes()).hexdigest()}
+    for name, (repo, fname, note) in specs.items():
+        url = f"https://huggingface.co/{repo}/resolve/main/{fname}"
+        path = cache_dir / f"tokenizer_{name}.json"
+        if not path.exists():
+            with urlopen(url, timeout=120) as resp:
+                path.write_bytes(resp.read())
+        out[name] = Tokenizer.from_file(str(path))
+        meta[name] = {"repo": repo, "url": url, "file_sha256": sha256(path.read_bytes()).hexdigest()}
+        if note:
+            meta[name]["note"] = note
     return out, meta
 
 
@@ -107,8 +130,8 @@ def main() -> int:
         # plausibly reach the smallest cell
         n = min_token_len(text, tokenizers)
         target = None
-        for c in CELLS:  # longest-first
-            if n >= c and len(pool[c]) < need_per_cell + 24:
+        for c in CELLS:  # longest-first。2% は代理トークナイザ差の安全マージン
+            if n >= int(c * 1.02) and len(pool[c]) < need_per_cell + 24:
                 target = c
                 break
         if target is None:

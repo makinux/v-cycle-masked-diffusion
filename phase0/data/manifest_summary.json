@@ -1,0 +1,54 @@
+{
+  "cells": {
+    "L2048": {
+      "available": 440,
+      "eval_pool": 256,
+      "holdout": 128,
+      "manifest": "manifest_L2048.json",
+      "shortfall": null,
+      "tuning": 32
+    },
+    "L4096": {
+      "available": 440,
+      "eval_pool": 256,
+      "holdout": 128,
+      "manifest": "manifest_L4096.json",
+      "shortfall": null,
+      "tuning": 32
+    },
+    "L8192": {
+      "available": 440,
+      "eval_pool": 256,
+      "holdout": 128,
+      "manifest": "manifest_L8192.json",
+      "shortfall": null,
+      "tuning": 32
+    }
+  },
+  "corpus_provenance": {
+    "fineweb_edu": "HuggingFaceFW/fineweb-edu, config=sample-10BT, split=train, streaming order, offset 0..stream_limit",
+    "note": "FineWeb-Edu has no official validation split; the sampled stream range above is the frozen provenance. Phase-1 training data must exclude this range.",
+    "pg19": "deepmind/pg19, split=validation, streaming order"
+  },
+  "pg19_error": "RuntimeError: Dataset scripts are no longer supported, but found pg19.py",
+  "prompts": {
+    "holdout": 128,
+    "manifest": "manifest_prompts.json",
+    "prefix_rule": "first 256 tokens under each model tokenizer"
+  },
+  "seed": 20260722,
+  "stream_limit": 60000,
+  "tokenizers": {
+    "dream": {
+      "file_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "note": "proxy for Dream-org/Dream-v0-Base-7B (inherits Qwen2.5 BPE; no tokenizer.json in Dream repo)",
+      "repo": "Qwen/Qwen2.5-7B",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-7B/resolve/main/tokenizer.json"
+    },
+    "llada": {
+      "file_sha256": "ee1ef8e5f6d9493ac25480b7b7337ff5d2c1b946190afff18d12c86ca738ae00",
+      "repo": "GSAI-ML/LLaDA-8B-Base",
+      "url": "https://huggingface.co/GSAI-ML/LLaDA-8B-Base/resolve/main/tokenizer.json"
+    }
+  }
+}

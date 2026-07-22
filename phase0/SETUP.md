@@ -39,6 +39,12 @@ Docker Hub `pytorch/pytorch` の 2.12 系タグを確認(§1 チェックリス�
 - 8192 セルは充足不能の場合 eval プール → holdout → tuning の順で縮小し shortfall を記録(8192 は探索扱いのため)
 - manifest は `phase0/src/data.py` の SHA-256 署名付き形式(manifest_L{2048,4096,8192}.json + manifest_prompts.json)。**コーパス本文はコミットしない**(.gitignore 済み、内容ハッシュのみ manifest に凍結)
 
+**実行結果(2026-07-22 凍結)**:
+- 全セル充足: L2048 / L4096 / L8192 とも tuning 32 + eval プール 256 + holdout 128(shortfall なし)、rollout プロンプト 128。計 1,376 文書を内容 SHA-256 込みで凍結し、`verify_manifest` の自己検証を全 manifest で通過
+- **deviation 1(PG19 不使用)**: datasets 5 系がスクリプト型データセットを廃止したため `deepmind/pg19` をロードできず(summary に記録)、全セルを FineWeb-Edu で充足した。8192 セルの文書多様性(書籍長文)が欲しければ、A0 前に PG19 の parquet 変換ミラーからの追加を検討(追加する場合は manifest 再生成 = 凍結やり直しになる点に注意)
+- **deviation 2(Dream tokenizer 代理)**: Dream リポジトリに tokenizer.json が無いため、継承元 Qwen/Qwen2.5-7B の tokenizer.json を長さ判定の代理に使用(plain text のトークン数は同一。URL と SHA-256 を manifest summary に凍結)。残余差は適格性マージン 2% で吸収
+- 環境メモ: 社内プロキシの TLS 検査下では `truststore` の注入が必須(certifi ベースだと SSLError)。datasets 5 系 + pyarrow 25.0.0 + tokenizers 0.23.1 / Python 3.14(datasets 3 系は旧 dill が Python 3.14 と非互換で使用不可)
+
 ## 残り W1 項目(未実施)
 
 - [ ] 実験機での実アーキ仕様 config 確認(LLaDA-8B / Dream-7B の層数・Q/KV head・訓練コンテキスト長)
