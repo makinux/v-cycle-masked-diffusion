@@ -1,9 +1,11 @@
 # phase0 GPU 環境(W1 以降の実験機 A100/H100 用)
 #
-# 注意: BASE_IMAGE の既定タグは W1 セットアップ時に実在確認し、確定タグを
-# phase0/SETUP.md に記録すること(プロトコル §1 チェックリスト)。
+# タグは 2026-07-22 に Docker Hub で実在確認済み(phase0/SETUP.md 参照)。
+# 実在する 2.12.1 runtime: cuda12.6 / cuda13.0 / cuda13.2 系。
+# cuda12.6 を既定とする(A100/H100 のドライバ互換範囲が最も広いため。
+# CUDA 13 系への変更は実験機のドライバ版確認後に検討)。
 # torch のマイナー版は CPU 環境(2.12.1)と一致させる。
-ARG BASE_IMAGE=pytorch/pytorch:2.12.1-cuda12.8-cudnn9-runtime
+ARG BASE_IMAGE=pytorch/pytorch:2.12.1-cuda12.6-cudnn9-runtime
 FROM ${BASE_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
