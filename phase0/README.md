@@ -8,6 +8,7 @@ tensors and does not install or import `transformers`.
 
 | File | Protocol coverage |
 |---|---|
+| `src/faithful.py` | §4.1 paper-faithful BA-Att / PulseCol and PulseCol trajectory state |
 | `src/approximators.py` | §4.1 approximation families, logit masking, boundary offsets, GQA G-a/G-b, four nulls |
 | `src/flops.py` | §4.2 I-match/C-match, trajectory accounting, eval violation rule; §7 FLOPs |
 | `src/metrics.py` | §5 M2/M3 and §6.2 E5/E6 aggregation rules |
@@ -18,6 +19,10 @@ tensors and does not install or import `transformers`.
 | `tests/test_flops.py` | §4.2/§7 counter, solver, trajectory-cap and 5% disqualification tests |
 | `tests/test_metrics.py` | §5/§6 KL, H floor, F-null, Jaccard, tau-b, aggregation, E5/E6 tests |
 | `tests/test_holdout.py` | §2/§8 H lock and manifest-tamper tests |
+| `tests/test_faithful.py` | W1 faithful-selection, refresh-state, identity, and FLOPs acceptance tests |
+
+The A0-frozen equations, pseudocode, grids, and explicitly reconstructed
+assumptions for BA-Att/PulseCol are recorded in `docs/faithful_baselines.md`.
 
 ## Run
 

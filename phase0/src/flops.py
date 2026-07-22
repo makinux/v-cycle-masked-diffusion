@@ -281,9 +281,9 @@ def interaction_count(
         return length * groups
     if name in {"nystrom", "random_projection"}:
         return length * min(length, int(parameter))
-    if name in {"sliding_window", "topk", "column_sparse", "random_sparse_null"}:
+    if name in {"sliding_window", "topk", "column_sparse", "pulsecol", "random_sparse_null"}:
         return length * min(length, int(parameter))
-    if name == "block_sparse":
+    if name in {"block_sparse", "ba_att"}:
         selected_blocks = int(parameter)
         return length * min(length, selected_blocks * block_size)
     if name == "hybrid_topk":
@@ -316,7 +316,7 @@ def solve_i_match(
     # default block/window was larger than the I-match target.
     resolved_block_size = block_size
     resolved_local_width = local_width
-    if name == "block_sparse" and resolved_block_size is None:
+    if name in {"block_sparse", "ba_att"} and resolved_block_size is None:
         resolved_block_size = max(1, min(length, round(rho * length)))
     if name in {"hybrid_pool", "hybrid_topk"} and resolved_local_width is None:
         per_query_target = rho * length
@@ -334,13 +334,13 @@ def solve_i_match(
     elif name in {"sliding_window", "hybrid_pool"}:
         parameter_name = "w"
         candidates = range(1, length + 1)
-    elif name in {"topk", "column_sparse", "random_sparse_null", "hybrid_topk"}:
+    elif name in {"topk", "column_sparse", "pulsecol", "random_sparse_null", "hybrid_topk"}:
         parameter_name = "k"
         candidates = range(1, length + 1)
     elif name == "random_projection":
         parameter_name = "r"
         candidates = range(1, length + 1)
-    elif name == "block_sparse":
+    elif name in {"block_sparse", "ba_att"}:
         parameter_name = "blocks"
         candidates = range(1, ceil(length / resolved_block_size) + 1)
     else:
@@ -362,7 +362,7 @@ def solve_i_match(
     )
     rel_error = abs(interactions - target) / target
     parameters: dict[str, int | float] = {parameter_name: best}
-    if name == "block_sparse":
+    if name in {"block_sparse", "ba_att"}:
         parameters["block_fraction"] = min(1.0, int(best) / ceil(length / resolved_block_size))
         parameters["block_size"] = resolved_block_size
     if name in {"hybrid_pool", "hybrid_topk"}:

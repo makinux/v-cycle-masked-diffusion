@@ -894,6 +894,22 @@ def position_shuffle_null(
     return _finish(x, output, shuffled, flops, method="position_shuffle_null", seed=seed)
 
 
+def ba_att(*args: Any, **kwargs: Any) -> AttentionResult:
+    """Lazy registry bridge to the faithful BA-Att implementation."""
+
+    from .faithful import ba_att as implementation
+
+    return implementation(*args, **kwargs)
+
+
+def pulsecol(*args: Any, **kwargs: Any) -> AttentionResult:
+    """Lazy registry bridge to the faithful PulseCol implementation."""
+
+    from .faithful import pulsecol as implementation
+
+    return implementation(*args, **kwargs)
+
+
 APPROXIMATORS = {
     "dense": dense_attention,
     "mean_pool": mean_pool,
@@ -905,5 +921,7 @@ APPROXIMATORS = {
     "topk": topk,
     "block_sparse": block_sparse,
     "column_sparse": column_sparse,
+    "ba_att": ba_att,
+    "pulsecol": pulsecol,
     "hybrid_topk": hybrid_topk,
 }
