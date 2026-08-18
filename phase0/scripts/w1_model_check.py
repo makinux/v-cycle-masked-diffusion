@@ -12,6 +12,13 @@ import time
 
 import torch
 
+# gfx1100 互換モード(HSA_OVERRIDE_GFX_VERSION=11.0.0)では aotriton の fused
+# SDPA カーネルが gfx1151 上で GPU hang を起こす(2026-08-18 実測)。math 経路に
+# 固定する。フェーズ0 の解析は attention 材料化前提のため影響は速度のみ。
+torch.backends.cuda.enable_flash_sdp(False)
+torch.backends.cuda.enable_mem_efficient_sdp(False)
+torch.backends.cuda.enable_math_sdp(True)
+
 SPECS = {
     "llada": "GSAI-ML/LLaDA-8B-Base",
     "dream": "Dream-org/Dream-v0-Base-7B",
