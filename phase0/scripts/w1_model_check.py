@@ -19,6 +19,33 @@ torch.backends.cuda.enable_flash_sdp(False)
 torch.backends.cuda.enable_mem_efficient_sdp(False)
 torch.backends.cuda.enable_math_sdp(True)
 
+_ORIG_SDPA = torch.nn.functional.scaled_dot_product_attention
+
+
+def _manual_sdpa(query, key, value, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None, **kw):
+    """素朴な合成演算による SDPA。LLaDA は math backend でも gfx1100 互換モードで
+    Memory access fault を起こすため(2026-08-18 実測、Dream は math で動作)、
+    attention を明示的に材料化する。フェーズ0 の解析経路と同型。"""
+    if scale is None:
+        scale = query.shape[-1] ** -0.5
+    if key.shape[1] != query.shape[1]:  # GQA: KV head を repeat
+        rep = query.shape[1] // key.shape[1]
+        key = key.repeat_interleave(rep, dim=1)
+        value = value.repeat_interleave(rep, dim=1)
+    att = (query.float() @ key.float().transpose(-2, -1)) * scale
+    if is_causal:
+        L, S = att.shape[-2], att.shape[-1]
+        causal = torch.ones(L, S, dtype=torch.bool, device=att.device).tril()
+        att = att.masked_fill(~causal, float("-inf"))
+    if attn_mask is not None:
+        att = att.masked_fill(~attn_mask, float("-inf")) if attn_mask.dtype == torch.bool else att + attn_mask.float()
+    probs = att.softmax(dim=-1).to(value.dtype)
+    return probs @ value
+
+
+def use_manual_sdpa() -> None:
+    torch.nn.functional.scaled_dot_product_attention = _manual_sdpa
+
 SPECS = {
     "llada": "GSAI-ML/LLaDA-8B-Base",
     "dream": "Dream-org/Dream-v0-Base-7B",
@@ -29,8 +56,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=sorted(SPECS), required=True)
     ap.add_argument("--seq-len", type=int, default=2048)
+    ap.add_argument("--sdpa", choices=["math", "manual"], default=None,
+                    help="既定: llada=manual / dream=math(dev187 実測に基づく)")
     args = ap.parse_args()
     repo = SPECS[args.model]
+    sdpa_mode = args.sdpa or ("manual" if args.model == "llada" else "math")
+    if sdpa_mode == "manual":
+        use_manual_sdpa()
+    print("sdpa mode:", sdpa_mode, flush=True)
 
     from transformers import AutoConfig, AutoModel, AutoTokenizer
 

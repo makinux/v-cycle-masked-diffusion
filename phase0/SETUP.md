@@ -53,10 +53,32 @@ Docker Hub `pytorch/pytorch` の 2.12 系タグを確認(§1 チェックリス�
 - **実施した OS 設定**: memlock を unlimited 化(limits.d + user@.service drop-in、sudo にて。ROCm 要件)
 - **注意事項**: (i) gfx1100 互換モードは非公式 — bf16 実モデルの恒等性テスト(W1 残項目)で数値検証を必ず行う。(ii) 一部カーネルの gfx1151 例外(TheRock#5259: multinomial/gather 系)の既知報告あり — dry-run で監視。(iii) **恒久策はカーネル HWE 更新(6.14+)+ TheRock 正規 gfx1151 wheel への移行**(sudo + 再起動が必要。本番サービス同居のため要調整)。(iv) VRAM は llama 系サービスが最大 ~70GiB 保持することがある(空き ~26GiB でも 8B 解析は可能だが、dry-run 前に要確認)。(v) torch 版数がローカル/Docker(2.12.1)と dev187(2.9.1)で乖離 — 判定はすべて dev187 側で行い、版数を D2 に記録する
 
+## 実モデル config 確認と bf16 forward 検証(2026-08-19 実施、dev187)
+
+**config 実確認(プロトコル §1 チェックリスト項目 1 — 完了)**:
+
+| 項目 | LLaDA-8B-Base(M-A) | Dream-v0-Base-7B(M-B) |
+|---|---|---|
+| 層数 | 32 | 28 |
+| Q / KV head | 32 / 32(**MHA — 想定どおり**) | 28 / 4(**GQA — 想定どおり**) |
+| d_model | 4096 | 3584 |
+| コンテキスト | max_sequence_length 4096(想定どおり) | config max_position_embeddings は **131072**(Qwen2.5 継承値)。実訓練長は別途論文で確認要 — 主解析は保守的に L=2048 のまま |
+| vocab / mask id | 126464 / 126336 | 152064 / 151666(`<|mask|>`) |
+| transformers | **4.46.2 に固定**(最新 5.x 系は両モデルの trust_remote_code と非互換: `all_tied_weights_keys` 欠如で load 失敗) | 同左 |
+
+**bf16 forward 検証(gfx1100 互換モード)**:
+- **SDPA 運用ポリシー(重要)**: fused SDPA(aotriton)は **GPU hang**(実測)。math backend は Dream では動作、**LLaDA では Memory access fault**(実測)。→ **LLaDA = 手動 SDPA(matmul+softmax の明示材料化、`w1_model_check.py` の `use_manual_sdpa`)/ Dream = math SDPA** に固定。手動経路はフェーズ0 の解析実装と同型のため、解析本番への影響は速度のみ
+- 実測 forward(L=2048、batch 1): **LLaDA 4.34 s / Dream 2.33 s**。VRAM 14.9 / 14.2 GiB。数値 finite ✓
+- dry-run 事前推計への含意: teacher-forced グリッド(間引き後 ~10⁵ forward)≈ 5–6 GPU 日、事前見積りと整合
+
+**運用記録(2026-08-18〜19)**:
+- 初回検証中の GPU hang でコンテナ版 llama.cpp(gpt-oss-120b、VRAM ~78GiB を mlock 常駐)の Vulkan コンテキストが固着し、docker restart 不能(D-state)→ **再起動で回復**(ユーザー実施)。qwen3vl llama-server は復元情報(`~/llama_restore_20260818.txt`)から再開済み
+- **実験ウィンドウ運用ルール**: GPU 実験(モデルロードを伴うもの)の間は gpt-oss コンテナを `docker stop`(VRAM 解放 + hang 巻き添え防止)、完了後に `docker start`。qwen3vl(VRAM ~3.5GiB)は共存可
+
 ## 残り W1 項目(未実施)
 
-- [ ] 実験機での実アーキ仕様 config 確認(LLaDA-8B / Dream-7B の層数・Q/KV head・訓練コンテキスト長)
-- [ ] 公式スケジューラの再現一致確認
+- [ ] 公式スケジューラの再現一致確認(生成一致テスト)
+- [ ] Dream の実訓練コンテキスト長の一次情報確認(論文/モデルカード)
 - [ ] M-C の HF リポジトリ ID 確認とダウンロード検証(モデル自体は SMDM 1.1B に固定済み)
 - [ ] BA-Att / PulseCol 忠実実装の受け入れテスト(実装は 2026-07-22 に着手済み)
 - [ ] 1% dry-run と予算再積算(GPU 機種別)
