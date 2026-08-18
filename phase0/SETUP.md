@@ -45,6 +45,14 @@ Docker Hub `pytorch/pytorch` の 2.12 系タグを確認(§1 チェックリス�
 - **deviation 2(Dream tokenizer 代理)**: Dream リポジトリに tokenizer.json が無いため、継承元 Qwen/Qwen2.5-7B の tokenizer.json を長さ判定の代理に使用(plain text のトークン数は同一。URL と SHA-256 を manifest summary に凍結)。残余差は適格性マージン 2% で吸収
 - 環境メモ: 社内プロキシの TLS 検査下では `truststore` の注入が必須(certifi ベースだと SSLError)。datasets 5 系 + pyarrow 25.0.0 + tokenizers 0.23.1 / Python 3.14(datasets 3 系は旧 dill が Python 3.14 と非互換で使用不可)
 
+## 実験機 dev187(GMKtec EVO-X2)のセットアップ(2026-08-18)
+
+- **ハード**: Ryzen AI Max+ 395 / Radeon 8060S(gfx1151)、128GB 中 VRAM 96GiB を BIOS 割当(GTT 15.5GiB、OS 30GB)。Ubuntu 24.04.3、kernel 6.8.0-137 + DKMS amdgpu 6.12.12、ROCm 6.4.4
+- **動作確定構成**: `~/vcycle-masked-diffusion/.venv-rocm64` = **torch 2.9.1+rocm6.4(公式 wheel)+ `HSA_OVERRIDE_GFX_VERSION=11.0.0`**(gfx1100 互換モード)。スモークテスト全通過、**bf16 4096² matmul 実測 15.3 TFLOPS**、テストスイート 79 件通過
+- **不通経路(記録)**: TheRock nightly gfx1151 wheel(torch 2.10 + ROCm 7.13、`.venv`)はカーネルロード時に `HSA_STATUS_ERROR_OUT_OF_RESOURCES` → SEGV。kernel 6.8/DKMS 6.12 世代との不整合が有力(ROCm/ROCm#5853 では新しいカーネル環境で TheRock 版が動作と報告)。`HSA_USE_SVM=0`・memlock unlimited 化では解消せず
+- **実施した OS 設定**: memlock を unlimited 化(limits.d + user@.service drop-in、sudo にて。ROCm 要件)
+- **注意事項**: (i) gfx1100 互換モードは非公式 — bf16 実モデルの恒等性テスト(W1 残項目)で数値検証を必ず行う。(ii) 一部カーネルの gfx1151 例外(TheRock#5259: multinomial/gather 系)の既知報告あり — dry-run で監視。(iii) **恒久策はカーネル HWE 更新(6.14+)+ TheRock 正規 gfx1151 wheel への移行**(sudo + 再起動が必要。本番サービス同居のため要調整)。(iv) VRAM は llama 系サービスが最大 ~70GiB 保持することがある(空き ~26GiB でも 8B 解析は可能だが、dry-run 前に要確認)。(v) torch 版数がローカル/Docker(2.12.1)と dev187(2.9.1)で乖離 — 判定はすべて dev187 側で行い、版数を D2 に記録する
+
 ## 残り W1 項目(未実施)
 
 - [ ] 実験機での実アーキ仕様 config 確認(LLaDA-8B / Dream-7B の層数・Q/KV head・訓練コンテキスト長)
