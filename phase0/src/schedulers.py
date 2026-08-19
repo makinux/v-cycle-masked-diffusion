@@ -15,12 +15,20 @@ official function.  Dream is deliberately *not* reimplemented here; its
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 import torch
 import torch.nn.functional as F
 from torch import Tensor
+
+# dev187(gfx1151 + gfx1100 互換モード)では語彙次元の gather/topk 系カーネルが
+# GPU hang を起こす(TheRock#5259 系の既知不安定、2026-08-19 実測)。
+# VCYCLE_DECISION_DEVICE=cpu を設定すると、forward は GPU のまま、スケジューラの
+# 決定演算(argmax/softmax/gather/topk)だけを指定デバイスに逃がす。
+# 参照経路と rollout 経路は同一実装を共有するため、一致性は保たれる。
+_DECISION_DEVICE = os.environ.get("VCYCLE_DECISION_DEVICE") or None
 
 
 class LogitsModel(Protocol):
@@ -162,6 +170,13 @@ def _forward_logits(
     *,
     step: int,
 ) -> Tensor:
+    device = getattr(model, "device", None)
+    if device is not None:
+        device = torch.device(device)
+        if ids.device != device:
+            ids = ids.to(device)
+        if attention_mask is not None and attention_mask.device != device:
+            attention_mask = attention_mask.to(device)
     if hasattr(model, "forward_logits"):
         return model.forward_logits(ids, attention_mask=attention_mask, step=step)
     output = model(ids, attention_mask=attention_mask)
@@ -221,6 +236,8 @@ def llada_generate(
         device=prompt.device,
     )
     x[:, : prompt.shape[1]] = prompt.clone()
+    if _DECISION_DEVICE is not None:
+        x = x.to(_DECISION_DEVICE)
     if attention_mask is not None:
         attention_mask = torch.cat(
             [
@@ -282,6 +299,9 @@ def llada_generate(
                 logits = _forward_logits(
                     model, x, attention_mask, step=global_step
                 )
+            if logits.device != x.device:
+                # 決定デバイスへ移動(fp32 化は公式の fp64 方向への近接でもある)
+                logits = logits.to(x.device, torch.float32)
 
             logits = _apply_end_think_logit_boost(
                 logits,
