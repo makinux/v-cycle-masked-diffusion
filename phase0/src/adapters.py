@@ -184,6 +184,20 @@ def use_manual_sdpa() -> Iterator[None]:
             F.scaled_dot_product_attention = previous
 
 
+def install_manual_sdpa() -> None:
+    """Install the materialized SDPA process-wide (no restore).
+
+    dev187(gfx1151 + gfx1100 互換モード)ではスコープ版(load/forward 時のみ
+    パッチ)の LLaDA 実行が Memory access fault になる一方、プロセス恒久パッチは
+    動作することを 2026-08-19 のプローブ A/B で確認した(原因未特定、既知問題と
+    して記録)。LLaDA を扱うプロセスではこちらを使う。manual SDPA は native と
+    数値等価(CPU 検証で最大差 2.4e-7)なので、同一プロセスの他モデルに適用
+    されても正しさは保たれる。"""
+
+    with _SDPA_PATCH_LOCK:
+        F.scaled_dot_product_attention = _manual_sdpa
+
+
 @contextmanager
 def _math_sdpa() -> Iterator[None]:
     """Force the non-fused math backend for Dream without persistent globals."""
@@ -370,17 +384,16 @@ class LLaDAAdapter(BaseModelAdapter):
         self._tokenizer = AutoTokenizer.from_pretrained(
             self.repo, trust_remote_code=True, **revision
         )
-        # Patch at load time as well as forward time.  Remote modules that use
-        # ``from torch.nn.functional import scaled_dot_product_attention`` bind
-        # the safe manual function, while the global symbol is restored here.
-        with use_manual_sdpa():
-            self._model = AutoModel.from_pretrained(
-                self.repo,
-                trust_remote_code=True,
-                torch_dtype=self.torch_dtype,
-                device_map=self.device_map,
-                **revision,
-            ).eval()
+        # LLaDA はプロセス恒久パッチが必要(install_manual_sdpa の docstring 参照。
+        # スコープ版は dev187 で Memory access fault — 既知問題)。
+        install_manual_sdpa()
+        self._model = AutoModel.from_pretrained(
+            self.repo,
+            trust_remote_code=True,
+            torch_dtype=self.torch_dtype,
+            device_map=self.device_map,
+            **revision,
+        ).eval()
         self._mask_token_id = int(
             getattr(self.model.config, "mask_token_id", self._mask_token_id)
         )
