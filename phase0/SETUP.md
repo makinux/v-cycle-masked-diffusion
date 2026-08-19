@@ -75,11 +75,22 @@ Docker Hub `pytorch/pytorch` の 2.12 系タグを確認(§1 チェックリス�
 - 初回検証中の GPU hang でコンテナ版 llama.cpp(gpt-oss-120b、VRAM ~78GiB を mlock 常駐)の Vulkan コンテキストが固着し、docker restart 不能(D-state)→ **再起動で回復**(ユーザー実施)。qwen3vl llama-server は復元情報(`~/llama_restore_20260818.txt`)から再開済み
 - **実験ウィンドウ運用ルール**: GPU 実験(モデルロードを伴うもの)の間は gpt-oss コンテナを `docker stop`(VRAM 解放 + hang 巻き添え防止)、完了後に `docker start`。qwen3vl(VRAM ~3.5GiB)は共存可
 
+## Dream 訓練コンテキスト長の一次情報確認(2026-08-19 実施)
+
+- Dream 7B 論文(arXiv:2508.15487)は「580B トークン、Qwen2.5-7B と同一構成」とのみ記載し、**事前学習シーケンス長を明示していない**(config の 131072 は Qwen2.5 継承のアーキテクチャ上限)
+- **決定**: 主解析は保守設定(M-B 主解析 L=2048)を維持して確定。L=4096 の M-B セルは探索扱いに含め、OOD 可能性を図表に注記する。以後この項は「確認済み(非明示・保守設定で確定)」とする
+
+## M-C(SMDM 1.1B)のリポジトリ確定(2026-08-19)
+
+- HF リポジトリ: **`nieshen/SMDM`**、採用チェックポイント: **`mdm-1028M-3300e18-rsl-0.01-bs-1024.safetensors`**(1028M non-embedding、最大計算量版)
+- **形式は litgpt(TinyLlama 系)ベースの独自 safetensors で AutoModel 不可** → 専用アダプタが必要(実装は adapters タスクで対応)。tokenizer は TinyLlama 系(実装時に確認)
+
 ## 残り W1 項目(未実施)
 
-- [ ] 公式スケジューラの再現一致確認(生成一致テスト)
-- [ ] Dream の実訓練コンテキスト長の一次情報確認(論文/モデルカード)
-- [ ] M-C の HF リポジトリ ID 確認とダウンロード検証(モデル自体は SMDM 1.1B に固定済み)
+- [ ] 公式スケジューラの再現一致確認(実装は 2026-08-19 着手済み、dev187 での実行待ち)
+- [ ] SMDM チェックポイントのロード検証(ダウンロードは 2026-08-19 開始)
+- [ ] 1% dry-run と予算再積算
+- [ ] bf16 実モデル恒等性テスト(アダプタ接続後)
 - [ ] BA-Att / PulseCol 忠実実装の受け入れテスト(実装は 2026-07-22 に着手済み)
 - [ ] 1% dry-run と予算再積算(GPU 機種別)
 - [ ] holdout H の manifest 凍結(実コーパス取得後)
