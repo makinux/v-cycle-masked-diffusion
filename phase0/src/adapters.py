@@ -31,7 +31,7 @@ LLADA_REPO = "GSAI-ML/LLaDA-8B-Base"
 DREAM_REPO = "Dream-org/Dream-v0-Base-7B"
 DREAM_REVISION = "ebb8da7fc21b8dccf8d53de7579d20410604208e"
 SMDM_REPO = "nieshen/SMDM"
-SMDM_FILENAME = "mdm-1028M-3300e18-rsl-0.01-bs-1024.safetensors"
+SMDM_FILENAME = "mdm_safetensors/mdm-1028M-3300e18-rsl-0.01-bs-1024.safetensors"
 SMDM_TOKENIZER_REPO = "TinyLlama/TinyLlama-1.1B-intermediate-step-1431k-3T"
 
 
