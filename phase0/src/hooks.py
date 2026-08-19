@@ -1,4 +1,8 @@
-"""Attention replacement hook contracts and model-specific adapter stubs."""
+"""Attention replacement contracts used by the real adapters.
+
+Concrete LLaDA, Dream, and SMDM model adapters live in :mod:`phase0.src.adapters`
+so importing this light-weight contract never imports transformers.
+"""
 
 from __future__ import annotations
 
@@ -109,34 +113,3 @@ class ModelAttentionAdapter(ABC):
     @abstractmethod
     def remove(self, handle: Any) -> None:
         """Remove every hook represented by ``handle``."""
-
-
-class LLaDAAdapter(ModelAttentionAdapter):
-    """LLaDA adapter stub.
-
-    TODO: bind the exact frozen LLaDA attention module names, recover
-    layer/query/KV-head and scheduler mask ratio, and preserve the model's
-    output tuple/cache contract.  No transformers dependency belongs in phase
-    0 until the model commit is frozen at A0.
-    """
-
-    def install(self, model: Any, hook: AttentionReplacementHook) -> Any:
-        raise NotImplementedError("LLaDA integration is intentionally deferred until A0")
-
-    def remove(self, handle: Any) -> None:
-        raise NotImplementedError("LLaDA integration is intentionally deferred until A0")
-
-
-class DreamAdapter(ModelAttentionAdapter):
-    """Dream adapter stub.
-
-    TODO: bind the frozen Dream GQA modules, map every query head to its KV
-    group for G-a/G-b routing, expose scheduler mask ratio, and preserve cache
-    semantics.  The stub deliberately imports no model library.
-    """
-
-    def install(self, model: Any, hook: AttentionReplacementHook) -> Any:
-        raise NotImplementedError("Dream integration is intentionally deferred until A0")
-
-    def remove(self, handle: Any) -> None:
-        raise NotImplementedError("Dream integration is intentionally deferred until A0")

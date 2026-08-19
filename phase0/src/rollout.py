@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Protocol, Sequence
 
 import numpy as np
 
@@ -87,6 +87,22 @@ def matched_band_steps(
 ModelCallable = Callable[[Any, ScheduleStep, bool], ModelStepResult]
 
 
+class TokenScheduler(Protocol):
+    """Generation scheduler surface shared by real-model rollout drivers."""
+
+    def generate(self, prompt_ids: Any, **kwargs: Any) -> Any: ...
+
+
+def run_scheduler_rollout(
+    scheduler: TokenScheduler,
+    prompt_ids: Any,
+    **generation_kwargs: Any,
+) -> Any:
+    """Connect a scheduler object to rollout callers without model coupling."""
+
+    return scheduler.generate(prompt_ids, **generation_kwargs)
+
+
 def run_rollout(
     initial_state: Any,
     schedule: Sequence[ScheduleStep],
@@ -143,4 +159,3 @@ def run_matched_band_control(
         run_rollout(initial_state_factory(), schedule, model_step, replacement_steps=high),
         run_rollout(initial_state_factory(), schedule, model_step, replacement_steps=low),
     )
-
