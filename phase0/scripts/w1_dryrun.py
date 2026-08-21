@@ -125,6 +125,7 @@ class BenchmarkConfig:
     repeats: int = MEASURED_RUNS
     profile_rank: int = PROFILE_RSVD_RANK
     metric_top_k: int = METRIC_TOP_K
+    members: tuple[str, ...] = TIER_D_MEMBERS
 
     def validate(self) -> None:
         if self.seq_len <= 0 or self.docs <= 0:
@@ -135,6 +136,13 @@ class BenchmarkConfig:
             raise ValueError("warmups must be nonnegative and repeats positive")
         if self.profile_rank <= 0 or self.metric_top_k <= 0:
             raise ValueError("profile_rank and metric_top_k must be positive")
+        if not self.members:
+            raise ValueError("members must not be empty")
+        if len(set(self.members)) != len(self.members):
+            raise ValueError("members must not contain duplicates")
+        unknown = set(self.members) - set(TIER_D_MEMBERS)
+        if unknown:
+            raise ValueError(f"unknown dry-run members: {sorted(unknown)}")
 
 
 @dataclass(frozen=True)
@@ -794,8 +802,13 @@ def extrapolate_gpu_time(
     }
 
 
-def build_projection(unit_seconds: Mapping[str, Any]) -> dict[str, Any]:
-    base = extrapolate_gpu_time(unit_seconds)
+def build_projection(
+    unit_seconds: Mapping[str, Any],
+    *,
+    retained_members: Sequence[str] = TIER_D_MEMBERS,
+) -> dict[str, Any]:
+    retained_members = tuple(retained_members)
+    base = extrapolate_gpu_time(unit_seconds, retained_members=retained_members)
     lower, upper = NOMINAL_GPU_DAYS
     midpoint = (lower + upper) / 2.0
     threshold = OVERAGE_FACTOR * upper
@@ -811,7 +824,7 @@ def build_projection(unit_seconds: Mapping[str, Any]) -> dict[str, Any]:
 
     stages: list[dict[str, Any]] = []
     if triggered:
-        retained = tuple(name for name in TIER_D_MEMBERS if name != "topk")
+        retained = tuple(name for name in retained_members if name != "topk")
         stage_specs = (
             ("drop_tier_o", retained, GRID_BUDGET_POINTS, FULL_LAYER_MODE_WEIGHT + LAYER_BAND_MODE_WEIGHT, 1.0),
             ("drop_rho_endpoints_1_16_and_1_2", retained, 2, FULL_LAYER_MODE_WEIGHT + LAYER_BAND_MODE_WEIGHT, 1.0),
@@ -890,11 +903,18 @@ def run_dryrun(
         attention_masks,
         mask_token_id=int(adapter.mask_token_id),
     )
+    # Avoid repeating BaseModelAdapter's defensive all-ones normalization in
+    # every timed forward.  Nontrivial padding masks are kept unchanged.
+    forward_attention_masks = [
+        None if bool(mask.all()) else mask for mask in attention_masks
+    ]
 
     emit = progress or (lambda _message: None)
     emit("teacher forward")
     teacher_timing, teacher_logits = benchmark_document_rounds(
-        lambda index: adapter.forward_logits(states[index], attention_mask=attention_masks[index]),
+        lambda index: adapter.forward_logits(
+            states[index], attention_mask=forward_attention_masks[index]
+        ),
         docs=config.docs,
         device=device,
         warmups=config.warmups,
@@ -904,14 +924,14 @@ def run_dryrun(
     hooked_timings: dict[str, TimingResult] = {}
     i_match: dict[str, Any] = {}
     hooked_logits: Tensor | None = None
-    for member in TIER_D_MEMBERS:
+    for member in config.members:
         emit(f"hooked forward: {member}")
         hook, solution, kwargs = make_functional_hook(member, config.seq_len)
         handle = adapter.install(adapter.model, hook)
         try:
             timing, output = benchmark_document_rounds(
                 lambda index: adapter.forward_logits(
-                    states[index], attention_mask=attention_masks[index]
+                    states[index], attention_mask=forward_attention_masks[index]
                 ),
                 docs=config.docs,
                 device=device,
@@ -943,7 +963,7 @@ def run_dryrun(
     q, k, v = capture_profile_qkv(
         adapter,
         states[0],
-        attention_masks[0],
+        forward_attention_masks[0],
         expected_heads=shape["attention_heads"],
     )
     emit(f"complete-materialization profile + rSVD(rank={config.profile_rank})")
@@ -988,7 +1008,11 @@ def run_dryrun(
         "profiling_per_layer": profile_timing.mean_seconds,
         "rollout_per_step": rollout_timing.mean_seconds,
     }
-    projection = build_projection(unit_seconds)
+    projection = build_projection(unit_seconds, retained_members=config.members)
+    overhead_multipliers = {
+        name: timing.mean_seconds / teacher_timing.mean_seconds
+        for name, timing in hooked_timings.items()
+    }
     return {
         "schema_version": 1,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -1022,8 +1046,13 @@ def run_dryrun(
         "unit_costs_seconds": {
             "teacher_forward": teacher_timing.to_dict(),
             "hooked_forward": {
-                name: timing.to_dict() for name, timing in hooked_timings.items()
+                name: {
+                    **timing.to_dict(),
+                    "overhead_multiplier_vs_teacher": overhead_multipliers[name],
+                }
+                for name, timing in hooked_timings.items()
             },
+            "hooked_overhead_multipliers_vs_teacher": overhead_multipliers,
             "metrics_logits_pair": metric_timing.to_dict(),
             "profiling_per_layer": profile_timing.to_dict(),
             "rollout_per_step": rollout_timing.to_dict(),
@@ -1065,14 +1094,20 @@ def run_dryrun(
 def print_summary(report: Mapping[str, Any]) -> None:
     print(f"\nW1 dry-run: {report['model']} | device={report['environment']['device_name']}")
     print(f"S-fwd t={report['input']['mask_rate']:.2f}, L={report['arguments']['seq_len']}, docs={report['arguments']['docs']}")
-    print("\nUnit prices (warmup 1 + measured 3 by CLI default)")
-    print(f"{'component':<28} {'seconds/unit':>14}")
-    print("-" * 44)
+    warmups = report["benchmark_method"]["warmups"]
+    repeats = report["benchmark_method"]["measured_repeats"]
+    print(f"\nUnit prices (warmup {warmups} + measured {repeats})")
+    print(f"{'component':<28} {'seconds/unit':>14} {'vs teacher':>12}")
+    print("-" * 58)
     costs = report["unit_costs_seconds"]
-    print(f"{'teacher forward':<28} {costs['teacher_forward']['mean_seconds']:>14.6f}")
-    for name in TIER_D_MEMBERS:
-        value = costs["hooked_forward"][name]["mean_seconds"]
-        print(f"{('hooked ' + name):<28} {value:>14.6f}")
+    print(
+        f"{'teacher forward':<28} "
+        f"{costs['teacher_forward']['mean_seconds']:>14.6f} {'1.000x':>12}"
+    )
+    for name, timing in costs["hooked_forward"].items():
+        value = timing["mean_seconds"]
+        overhead = timing["overhead_multiplier_vs_teacher"]
+        print(f"{('hooked ' + name):<28} {value:>14.6f} {f'{overhead:.3f}x':>12}")
     print(f"{'metrics logits pair':<28} {costs['metrics_logits_pair']['mean_seconds']:>14.6f}")
     print(f"{'profiling / layer':<28} {costs['profiling_per_layer']['mean_seconds']:>14.6f}")
     print(f"{'rollout / step':<28} {costs['rollout_per_step']['mean_seconds']:>14.6f}")
@@ -1122,12 +1157,38 @@ def _load_real_adapter(model_name: str) -> Any:
     raise ValueError(model_name)
 
 
+def _parse_members(value: str) -> tuple[str, ...]:
+    members = tuple(name.strip() for name in value.split(",") if name.strip())
+    if not members:
+        raise argparse.ArgumentTypeError("--members requires at least one member")
+    if len(set(members)) != len(members):
+        raise argparse.ArgumentTypeError("--members must not contain duplicates")
+    unknown = set(members) - set(TIER_D_MEMBERS)
+    if unknown:
+        raise argparse.ArgumentTypeError(
+            f"unknown members {sorted(unknown)}; choose from {list(TIER_D_MEMBERS)}"
+        )
+    return members
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=("llada", "dream"), required=True)
     parser.add_argument("--seq-len", type=int, default=2048)
     parser.add_argument("--docs", type=int, default=4)
     parser.add_argument("--rollout-steps", type=int, default=8)
+    parser.add_argument(
+        "--members",
+        type=_parse_members,
+        default=TIER_D_MEMBERS,
+        help="comma-separated hooked members to measure (default: all nine)",
+    )
+    parser.add_argument(
+        "--repeats",
+        type=int,
+        default=MEASURED_RUNS,
+        help="number of measured repeats (default: 3)",
+    )
     parser.add_argument(
         "--random-ids",
         action="store_true",
@@ -1152,6 +1213,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         seq_len=args.seq_len,
         docs=args.docs,
         rollout_steps=args.rollout_steps,
+        repeats=args.repeats,
+        members=args.members,
     )
     config.validate()
     adapter = _load_real_adapter(args.model)

@@ -23,7 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
 
-from .hooks import AttentionReplacementHook, HookContext, ModelAttentionAdapter
+from .hooks import AttentionReplacementHook, BatchedHookContext, ModelAttentionAdapter
 
 
 TRANSFORMERS_VERSION = "4.46.2"
@@ -40,6 +40,8 @@ class _AttentionRuntime:
     mask_token_id: int
     hook: AttentionReplacementHook | None
     ids: Tensor | None = None
+    token_masked: Tensor | None = None
+    mask_ratio: Tensor | None = None
     step: int | None = None
     layer_call: int = 0
 
@@ -50,12 +52,11 @@ _ACTIVE_RUNTIME: contextvars.ContextVar[_AttentionRuntime | None] = contextvars.
 _SDPA_PATCH_LOCK = threading.RLock()
 
 
-def _key_valid_mask(
+def _batched_key_valid_mask(
     attn_mask: Tensor | None,
-    b: int,
-    h: int,
     batch: int,
-    heads: int,
+    query_heads: int,
+    kv_heads: int,
     q_len: int,
     k_len: int,
 ) -> Tensor | None:
@@ -63,11 +64,27 @@ def _key_valid_mask(
         return None
     mask = attn_mask
     try:
-        mask = torch.broadcast_to(mask, (batch, heads, q_len, k_len))[b, h]
+        mask = torch.broadcast_to(mask, (batch, query_heads, q_len, k_len))
     except RuntimeError:
         return None
     valid = mask if mask.dtype == torch.bool else torch.isfinite(mask) & (mask > -1e20)
-    return valid.any(dim=-2)
+    valid = valid.any(dim=-2)
+    if kv_heads == query_heads:
+        return valid
+    # SDPA's GQA expansion maps contiguous query-head groups to one KV head.
+    # Attention masks are normally head-invariant; selecting the first member
+    # retains a compact [B,Hkv,L] mask rather than discarding KV sharing.
+    return valid.reshape(batch, kv_heads, query_heads // kv_heads, k_len)[:, :, 0]
+
+
+def _set_runtime_ids(runtime: _AttentionRuntime, ids: Tensor | None) -> None:
+    runtime.ids = ids
+    if ids is None or runtime.hook is None:
+        runtime.token_masked = None
+        runtime.mask_ratio = None
+        return
+    runtime.token_masked = ids.eq(runtime.mask_token_id)
+    runtime.mask_ratio = runtime.token_masked.float().mean()
 
 
 def _manual_sdpa(
@@ -91,6 +108,8 @@ def _manual_sdpa(
 
     if query.ndim < 3 or key.ndim != query.ndim or value.ndim != query.ndim:
         raise ValueError("SDPA expects query, key, value with at least 3 dimensions")
+    original_key = key
+    original_value = value
     original_kv_heads = key.shape[-3]
     query_heads = query.shape[-3]
     if enable_gqa or original_kv_heads != query_heads:
@@ -129,46 +148,45 @@ def _manual_sdpa(
     runtime.layer_call += 1
     if dense.ndim != 4:
         raise RuntimeError("attention replacement currently requires [B,H,L,D] SDPA tensors")
-    output = dense.clone()
     batch, heads = dense.shape[:2]
     q_per_kv = heads // original_kv_heads
-    token_masked = None if runtime.ids is None else runtime.ids.eq(runtime.mask_token_id)
+    head_ids = torch.arange(heads, device=dense.device, dtype=torch.long)
+    query_head = head_ids.unsqueeze(0).expand(batch, -1)
+    kv_head = (head_ids // q_per_kv).unsqueeze(0).expand(batch, -1)
     mask_ratio = (
-        0.0
-        if token_masked is None
-        else float(token_masked.float().mean().detach().cpu())
+        torch.zeros((), device=dense.device)
+        if runtime.mask_ratio is None
+        else runtime.mask_ratio.to(dense.device)
     )
-    for batch_index in range(batch):
-        for query_head in range(heads):
-            kv_head = query_head // q_per_kv
-            context = HookContext(
-                layer=layer,
-                query_head=query_head,
-                kv_head=kv_head,
-                mask_ratio=mask_ratio,
-                step=runtime.step,
+    context = BatchedHookContext(
+        layer=layer,
+        query_head=query_head,
+        kv_head=kv_head,
+        mask_ratio=mask_ratio.expand(batch, heads),
+        step=(
+            None
+            if runtime.step is None
+            else torch.full(
+                (batch, heads), runtime.step, device=dense.device, dtype=torch.long
             )
-            masked_row = None
-            if token_masked is not None and batch_index < token_masked.shape[0]:
-                masked_row = token_masked[batch_index]
-            output[batch_index, query_head] = runtime.hook.apply(
-                dense[batch_index, query_head],
-                context,
-                q=query[batch_index, query_head],
-                k=key[batch_index, query_head],
-                v=value[batch_index, query_head],
-                key_valid_mask=_key_valid_mask(
-                    attn_mask,
-                    batch_index,
-                    query_head,
-                    batch,
-                    heads,
-                    q_len,
-                    k_len,
-                ),
-                token_masked=masked_row,
-            )
-    return output
+        ),
+    )
+    return runtime.hook.apply_batched(
+        dense,
+        context,
+        q=query,
+        k=original_key,
+        v=original_value,
+        key_valid_mask=_batched_key_valid_mask(
+            attn_mask,
+            batch,
+            heads,
+            original_kv_heads,
+            q_len,
+            k_len,
+        ),
+        token_masked=runtime.token_masked,
+    )
 
 
 @contextmanager
@@ -294,7 +312,10 @@ class BaseModelAdapter(ModelAttentionAdapter):
                 return
             ids = args[0] if args else kwargs.get("input_ids")
             if isinstance(ids, Tensor):
-                runtime.ids = ids
+                if ids is not runtime.ids or (
+                    runtime.hook is not None and runtime.token_masked is None
+                ):
+                    _set_runtime_ids(runtime, ids)
             runtime.layer_call = 0
 
         self._model_pre_hook = self.model.register_forward_pre_hook(
@@ -332,6 +353,7 @@ class BaseModelAdapter(ModelAttentionAdapter):
             ids=ids,
             step=step,
         )
+        _set_runtime_ids(runtime, ids)
         token = _ACTIVE_RUNTIME.set(runtime)
         try:
             if self.sdpa_policy == "manual" or self._hook is not None:
@@ -352,6 +374,13 @@ class BaseModelAdapter(ModelAttentionAdapter):
         *,
         step: int | None = None,
     ) -> Tensor:
+        if attention_mask is not None:
+            if bool(attention_mask.all()):
+                # 全 1 マスクは None と等価(公式 LLaDA generate.py も未使用)。
+                # remote modeling が整数マスクを SDPA へ素通しする事故も防ぐ。
+                attention_mask = None
+            elif attention_mask.dtype not in (torch.bool, torch.float32, torch.float16, torch.bfloat16):
+                attention_mask = attention_mask.to(torch.bool)
         with self.inference_context(ids, step=step), torch.no_grad():
             kwargs = {} if attention_mask is None else {"attention_mask": attention_mask}
             output = self.model(ids, **kwargs)

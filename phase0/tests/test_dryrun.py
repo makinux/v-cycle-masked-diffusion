@@ -17,6 +17,7 @@ from phase0.scripts.w1_dryrun import (
     build_projection,
     extrapolate_gpu_time,
     load_benchmark_documents,
+    parse_args,
     plan_counts,
     run_dryrun,
 )
@@ -112,6 +113,14 @@ def test_benchmark_callable_reports_requested_repeats_on_cpu() -> None:
     assert timing.mean_seconds >= 0
 
 
+def test_cli_members_and_repeats_are_parsed() -> None:
+    args = parse_args(
+        ["--model", "llada", "--members", "mean_pool,topk", "--repeats", "5"]
+    )
+    assert args.members == ("mean_pool", "topk")
+    assert args.repeats == 5
+
+
 def test_missing_corpus_manifest_automatically_falls_back_to_random_ids() -> None:
     adapter = _ToyAdapter()
     config = BenchmarkConfig(
@@ -196,6 +205,9 @@ def test_toy_adapter_runs_measurement_metrics_profile_rollout_and_projection() -
     assert report["model_shape"]["vocab_size"] == 512
     assert report["model_shape"]["seq_len"] == 64
     assert set(report["unit_costs_seconds"]["hooked_forward"]) == set(TIER_D_MEMBERS)
+    overhead = report["unit_costs_seconds"]["hooked_overhead_multipliers_vs_teacher"]
+    assert set(overhead) == set(TIER_D_MEMBERS)
+    assert all(value >= 0 for value in overhead.values())
     assert report["metric_sample"]["positions"] == 64
     assert report["metric_sample"]["vocab"] == 512
     assert report["profiling_sample"]["rsvd_rank"] == 16
