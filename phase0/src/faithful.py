@@ -113,7 +113,7 @@ def _moment_flops(blocks: list[Tensor], d: int) -> int:
     return sum(4 * int(idx.numel()) * d + 2 * d for idx in blocks)
 
 
-def ba_att(
+def _ba_att_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -269,6 +269,219 @@ def ba_att(
     )
 
 
+def _batched_window_argsort(scores: Tensor, window: int | None) -> Tensor:
+    """Stable per-head argsort, optionally within fixed consecutive windows."""
+
+    length = scores.shape[-1]
+    if window is None or window >= length:
+        return torch.argsort(scores, dim=-1, stable=True)
+    padded_length = ceil(length / window) * window
+    padded = scores.new_full((*scores.shape[:-1], padded_length), torch.inf)
+    padded[..., :length] = scores
+    chunks = padded.reshape(*scores.shape[:-1], padded_length // window, window)
+    local = torch.argsort(chunks, dim=-1, stable=True)
+    starts = torch.arange(0, padded_length, window, device=scores.device)
+    local = local + starts.reshape(*([1] * (local.ndim - 2)), -1, 1)
+    return local.flatten(-2)[..., :length]
+
+
+def _batched_key_permutations(k: Tensor, valid: Tensor, window: int | None) -> Tensor:
+    """Vectorized form of valid-norm-sort followed by unchanged padding."""
+
+    valid_first = torch.argsort((~valid).to(torch.long), dim=-1, stable=True)
+    compact_norms = torch.linalg.vector_norm(k, dim=-1).gather(1, valid_first)
+    counts = valid.sum(dim=-1, dtype=torch.long)
+    positions = torch.arange(k.shape[1], device=k.device)
+    compact_norms = compact_norms.masked_fill(positions[None, :] >= counts[:, None], torch.inf)
+    local = _batched_window_argsort(compact_norms, window)
+    return valid_first.gather(1, local)
+
+
+def _batched_block_moments(
+    values: Tensor,
+    permutations: Tensor,
+    block_size: int,
+    lengths: Tensor,
+    num_blocks: int,
+) -> tuple[Tensor, Tensor]:
+    """Gather, pad and reduce all per-head blocks in one tensor program."""
+
+    h, length, d = values.shape
+    padded_length = num_blocks * block_size
+    sorted_values = values.gather(1, permutations.unsqueeze(-1).expand(-1, -1, d))
+    padded = values.new_zeros((h, padded_length, d))
+    copy_length = min(length, padded_length)
+    padded[:, :copy_length] = sorted_values[:, :copy_length]
+    positions = torch.arange(padded_length, device=values.device)
+    active = positions[None, :] < lengths[:, None]
+    padded = padded.masked_fill(~active.unsqueeze(-1), 0)
+    blocks = padded.reshape(h, num_blocks, block_size, d)
+    block_active = active.reshape(h, num_blocks, block_size)
+    counts = block_active.sum(dim=-1).clamp_min(1).to(values.dtype)
+    means = blocks.sum(dim=2) / counts.unsqueeze(-1)
+    residual = (blocks - means.unsqueeze(2)).masked_fill(~block_active.unsqueeze(-1), 0)
+    variances = residual.square().sum(dim=2) / counts.unsqueeze(-1)
+    return means, variances
+
+
+def _sort_comparisons_tensor(lengths: Tensor, window: int | None) -> Tensor:
+    """Vectorized ledger equivalent of :func:`_sort_comparisons`."""
+
+    lengths = lengths.to(torch.long)
+
+    def n_log_n(n: Tensor) -> Tensor:
+        safe = n.clamp_min(1)
+        value = n * torch.ceil(torch.log2(safe.to(torch.float64))).to(torch.long)
+        return torch.where(n > 1, value, torch.zeros_like(value))
+
+    if window is None:
+        return n_log_n(lengths)
+    full = torch.div(lengths, window, rounding_mode="floor")
+    remainder = torch.remainder(lengths, window)
+    window_tensor = torch.full_like(lengths, window)
+    return full * n_log_n(window_tensor) + n_log_n(remainder)
+
+
+def ba_att(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    block_size: int,
+    num_blocks: int | None = None,
+    block_fraction: float | None = None,
+    compensation_weight: float = 1.0,
+    sort_window: int | None = None,
+) -> AttentionResult:
+    """Head/block-batched BA-Att with the paper's frozen Eq. (14) rule."""
+
+    if block_size <= 0:
+        raise ValueError("block_size must be positive")
+    if sort_window is not None and sort_window <= 0:
+        raise ValueError("sort_window must be positive")
+    if not isfinite(float(compensation_weight)):
+        raise ValueError("compensation_weight must be finite")
+    if num_blocks is not None and block_fraction is not None:
+        raise ValueError("specify num_blocks or block_fraction, not both")
+    if num_blocks is None:
+        if block_fraction is None or not 0 < block_fraction <= 1:
+            raise ValueError("specify num_blocks or a block_fraction in (0, 1]")
+    elif num_blocks <= 0:
+        raise ValueError("num_blocks must be positive")
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    hq, lq, d = x.q.shape
+    hkv, lk, _ = x.k.shape
+    if num_blocks is None:
+        num_blocks = max(1, ceil(float(block_fraction) * ceil(lk / block_size)))
+
+    valid_counts = x.valid.sum(dim=-1, dtype=torch.long)
+    key_block_counts = torch.div(
+        valid_counts + block_size - 1, block_size, rounding_mode="floor"
+    )
+    max_key_blocks = int(key_block_counts.max().item()) if hkv else 0
+    if num_blocks >= max_key_blocks:
+        output, weights, _ = _dense_tensors(x)
+        flops = attention_flops(_dense_interactions(x), d)
+        return _finish(
+            x,
+            output,
+            weights,
+            flops,
+            method="ba_att",
+            identity_endpoint=True,
+            block_size=block_size,
+            num_blocks=num_blocks,
+            compensation_weight=float(compensation_weight),
+            sort_window=sort_window,
+        )
+
+    query_blocks = ceil(lq / block_size)
+    q_norms = torch.linalg.vector_norm(x.q, dim=-1)
+    q_permutations = _batched_window_argsort(q_norms, sort_window)
+    k_permutations = _batched_key_permutations(x.k, x.valid, sort_window)
+    q_lengths = torch.full((hq,), lq, dtype=torch.long, device=x.q.device)
+    q_means, q_vars = _batched_block_moments(
+        x.q, q_permutations, block_size, q_lengths, query_blocks
+    )
+    k_means, k_vars = _batched_block_moments(
+        x.k, k_permutations, block_size, valid_counts, max_key_blocks
+    )
+    mapped_k_means = k_means.index_select(0, x.head_map)
+    mapped_k_vars = k_vars.index_select(0, x.head_map)
+
+    baseline = torch.bmm(q_means, mapped_k_means.transpose(1, 2)) / sqrt(d)
+    delta = (
+        torch.bmm(q_vars, mapped_k_means.square().transpose(1, 2))
+        + torch.bmm(q_means.square(), mapped_k_vars.transpose(1, 2))
+        + torch.bmm(q_vars, mapped_k_vars.transpose(1, 2))
+    ) / d
+    score_tensor = baseline + float(compensation_weight) * delta
+    mapped_key_block_counts = key_block_counts.index_select(0, x.head_map)
+    key_block_ids = torch.arange(max_key_blocks, device=x.q.device)
+    block_valid = key_block_ids[None, :] < mapped_key_block_counts[:, None]
+    score_tensor = score_tensor.masked_fill(~block_valid[:, None, :], -torch.inf)
+
+    selected_width = min(num_blocks, max_key_blocks)
+    chosen = torch.argsort(
+        score_tensor, dim=-1, descending=True, stable=True
+    )[:, :, :selected_width]
+    chosen_valid = block_valid[:, None, :].expand_as(score_tensor).gather(2, chosen)
+    selected_tensor = torch.where(chosen_valid, chosen, torch.full_like(chosen, -1))
+    selected_block_mask = torch.zeros_like(score_tensor, dtype=torch.bool)
+    selected_block_mask.scatter_(2, chosen, chosen_valid)
+
+    sorted_q_blocks = torch.div(
+        torch.arange(lq, device=x.q.device), block_size, rounding_mode="floor"
+    ).expand(hq, -1)
+    q_block_by_token = torch.empty_like(q_permutations)
+    q_block_by_token.scatter_(1, q_permutations, sorted_q_blocks)
+    sorted_k_blocks = torch.div(
+        torch.arange(lk, device=x.q.device), block_size, rounding_mode="floor"
+    ).clamp_max(max_key_blocks - 1).expand(hkv, -1)
+    k_block_by_token = torch.empty_like(k_permutations)
+    k_block_by_token.scatter_(1, k_permutations, sorted_k_blocks)
+    selected_by_query = selected_block_mask.gather(
+        1, q_block_by_token.unsqueeze(-1).expand(-1, -1, max_key_blocks)
+    )
+    mapped_k_blocks = k_block_by_token.index_select(0, x.head_map)
+    keep = selected_by_query.gather(
+        2, mapped_k_blocks[:, None, :].expand(hq, lq, lk)
+    )
+    keep = keep & x.valid.index_select(0, x.head_map)[:, None, :]
+
+    pairs = query_blocks * mapped_key_block_counts.sum()
+    selection_flops = int((pairs * (10 * d + 8)).item())
+    q_sort = _sort_comparisons_tensor(q_lengths, sort_window).sum()
+    k_sort = _sort_comparisons_tensor(valid_counts, sort_window).sum()
+    preprocessing = int((
+        hq * (6 * d * lq + 2 * d * query_blocks)
+        + q_sort
+        + 6 * d * valid_counts.sum()
+        + 2 * d * key_block_counts.sum()
+        + k_sort
+    ).item())
+    return _apply_sparse(
+        x,
+        keep,
+        selection=selection_flops,
+        preprocessing=preprocessing,
+        method="ba_att",
+        metadata={
+            "block_size": block_size,
+            "num_blocks": num_blocks,
+            "compensation_weight": float(compensation_weight),
+            "sort_window": sort_window,
+            "query_permutations": q_permutations.detach().clone(),
+            "key_permutations": k_permutations.detach().clone(),
+            "block_scores": score_tensor.detach().clone(),
+            "selected_blocks": selected_tensor.detach().clone(),
+        },
+    )
+
+
 @dataclass(frozen=True)
 class PulseColState:
     """Reusable per-head, per-query-group PulseCol column indices."""
@@ -338,7 +551,7 @@ def _pulsecol_state_compatible(
     )
 
 
-def pulsecol(
+def _pulsecol_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -457,6 +670,138 @@ def pulsecol(
                 cols = chosen[None, :].expand(end - start, -1)
                 keep[qh, rows, cols] = True
 
+    return _apply_sparse(
+        x,
+        keep,
+        method="pulsecol",
+        metadata={
+            "refreshed": False,
+            "state": state,
+            "selected_indices": state.selected_indices,
+            "refresh_steps": refresh_steps,
+        },
+    )
+
+
+def pulsecol(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    num_columns: int,
+    query_group_size: int = 32,
+    step: int = 1,
+    total_steps: int = 128,
+    refresh_window_ratio: float = 0.30,
+    refresh_budget: int = 16,
+    state: PulseColState | None = None,
+) -> AttentionResult:
+    """Vectorized PulseCol refresh selection and cached-column expansion."""
+
+    if num_columns <= 0:
+        raise ValueError("num_columns must be positive")
+    if query_group_size <= 0:
+        raise ValueError("query_group_size must be positive")
+    if not 1 <= step <= total_steps:
+        raise ValueError("step must be in [1, total_steps]")
+
+    refresh_steps = pulsecol_refresh_steps(total_steps, refresh_window_ratio, refresh_budget)
+    refresh_window_length = floor(refresh_window_ratio * total_steps)
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    hq, lq, d = x.q.shape
+    lk = x.k.shape[1]
+    num_groups = ceil(lq / query_group_size)
+    compatible = state is not None and _pulsecol_state_compatible(
+        state,
+        refresh_steps=refresh_steps,
+        refresh_window_length=refresh_window_length,
+        total_steps=total_steps,
+        num_columns=num_columns,
+        query_group_size=query_group_size,
+        query_length=lq,
+        key_length=lk,
+        query_heads=hq,
+        kv_heads=x.k.shape[0],
+    )
+    if state is not None and not compatible:
+        raise ValueError("PulseColState is incompatible with this call")
+
+    refreshed = step in refresh_steps
+    if refreshed:
+        dense_output, dense_weights, _ = _dense_tensors(x)
+        padded_length = num_groups * query_group_size
+        padded = dense_weights.new_zeros((hq, padded_length, lk))
+        padded[:, :lq] = dense_weights
+        group_sums = padded.reshape(hq, num_groups, query_group_size, lk).sum(dim=2)
+        group_lengths = (
+            lq - torch.arange(num_groups, device=x.q.device) * query_group_size
+        ).clamp(max=query_group_size)
+        group_scores = group_sums / group_lengths.to(x.q.dtype)[None, :, None]
+
+        valid_by_q_head = x.valid.index_select(0, x.head_map)
+        column_scores = group_scores.masked_fill(~valid_by_q_head[:, None, :], -torch.inf)
+        take = min(num_columns, lk)
+        ranked = torch.argsort(
+            column_scores, dim=-1, descending=True, stable=True
+        )[:, :, :take]
+        ranked_valid = valid_by_q_head[:, None, :].expand_as(column_scores).gather(2, ranked)
+        selected = torch.full(
+            (hq, num_groups, num_columns), -1, dtype=torch.long, device=x.q.device
+        )
+        selected[:, :, :take] = torch.where(
+            ranked_valid, ranked, torch.full_like(ranked, -1)
+        )
+        valid_counts = valid_by_q_head.sum(dim=-1, dtype=torch.long)
+        selection_flops = int(
+            (valid_counts * (lq + 2 * num_groups)).sum().item()
+        )
+        next_state = PulseColState(
+            selected_indices=selected.detach().clone(),
+            last_refresh_step=step,
+            refresh_steps=refresh_steps,
+            refresh_window_length=refresh_window_length,
+            total_steps=total_steps,
+            num_columns=num_columns,
+            query_group_size=query_group_size,
+            query_length=lq,
+            key_length=lk,
+            query_heads=hq,
+            kv_heads=x.k.shape[0],
+        )
+        flops = attention_flops(_dense_interactions(x), d) + FlopCount(
+            selection=selection_flops
+        )
+        return _finish(
+            x,
+            dense_output,
+            dense_weights,
+            flops,
+            method="pulsecol",
+            refreshed=True,
+            state=next_state,
+            selected_indices=selected.detach().clone(),
+            column_scores=column_scores.detach().clone(),
+            refresh_steps=refresh_steps,
+        )
+
+    if state is None:
+        raise ValueError("a compatible PulseColState is required on non-refresh steps")
+    indices = state.selected_indices.to(device=x.q.device, dtype=torch.long)
+    expected = (hq, num_groups, num_columns)
+    if tuple(indices.shape) != expected:
+        raise ValueError("PulseColState selected_indices have an invalid shape")
+
+    valid_by_q_head = x.valid.index_select(0, x.head_map)
+    in_bounds = (indices >= 0) & (indices < lk)
+    safe_indices = indices.clamp(0, max(lk - 1, 0))
+    selected_valid = in_bounds & valid_by_q_head[:, None, :].expand(
+        hq, num_groups, lk
+    ).gather(2, safe_indices)
+    group_hits = torch.zeros((hq, num_groups, lk), dtype=torch.long, device=x.q.device)
+    group_hits.scatter_add_(2, safe_indices, selected_valid.to(torch.long))
+    keep = (group_hits > 0).repeat_interleave(query_group_size, dim=1)[:, :lq]
     return _apply_sparse(
         x,
         keep,

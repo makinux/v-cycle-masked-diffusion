@@ -168,7 +168,7 @@ def _pool_groups(x: _Inputs, kv_head: int, group_size: int, offset: int, separat
     return [torch.tensor(indices, device=x.k.device, dtype=torch.long) for indices in groups.values()]
 
 
-def _mean_pool_impl(
+def _mean_pool_impl_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -215,7 +215,7 @@ def _mean_pool_impl(
     )
 
 
-def mean_pool(
+def _mean_pool_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -229,7 +229,128 @@ def mean_pool(
     """Block mean pooling with ``+log(actual non-empty count)`` correction."""
 
     group_size = _parameter(group_size, g, "g", 8)
-    return _mean_pool_impl(
+    return _mean_pool_impl_reference(
+        q, k, v, key_valid_mask, token_masked,
+        group_size=group_size, offset=offset, separate_mc=False,
+    )
+
+
+def _mean_pool_mc_reference(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    group_size: int | None = None,
+    g: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Pool masked and clean keys into separate channels inside each block."""
+
+    group_size = _parameter(group_size, g, "g", 8)
+    return _mean_pool_impl_reference(
+        q, k, v, key_valid_mask, token_masked,
+        group_size=group_size, offset=offset, separate_mc=True,
+    )
+
+
+def _pool_segment_ids(
+    x: _Inputs,
+    group_size: int,
+    offset: int,
+    separate_mc: bool,
+) -> tuple[Tensor, int]:
+    """Return fixed-width segment ids without enumerating tokens or blocks."""
+
+    positions = torch.arange(x.k.shape[1], device=x.k.device)
+    block_ids = torch.div(positions + offset, group_size, rounding_mode="floor")
+    block_ids = block_ids - block_ids[0]
+    channels = 2 if separate_mc else 1
+    segment_ids = block_ids.unsqueeze(0).expand(x.k.shape[0], -1) * channels
+    if separate_mc:
+        segment_ids = segment_ids + x.masked.to(torch.long)
+    num_segments = (int(block_ids[-1].item()) + 1) * channels
+    return segment_ids.to(torch.long), num_segments
+
+
+def _mean_pool_vectorized(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None,
+    token_masked: Tensor | None,
+    *,
+    group_size: int,
+    offset: int,
+    separate_mc: bool,
+) -> AttentionResult:
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    hq, lq, d = x.q.shape
+    hkv, lk, _ = x.k.shape
+    segment_ids, num_segments = _pool_segment_ids(x, group_size, offset, separate_mc)
+    scatter_index = segment_ids.unsqueeze(-1).expand(-1, -1, d)
+    valid_values = x.valid.unsqueeze(-1).to(x.k.dtype)
+
+    sums_k = x.k.new_zeros((hkv, num_segments, d))
+    sums_v = x.v.new_zeros((hkv, num_segments, d))
+    sums_k.scatter_add_(1, scatter_index, x.k * valid_values)
+    sums_v.scatter_add_(1, scatter_index, x.v * valid_values)
+    counts = x.k.new_zeros((hkv, num_segments))
+    counts.scatter_add_(1, segment_ids, x.valid.to(x.k.dtype))
+    denominators = counts.clamp_min(1).unsqueeze(-1)
+    pooled_k = sums_k / denominators
+    pooled_v = sums_v / denominators
+
+    mapped_counts = counts.index_select(0, x.head_map)
+    mapped_segments = segment_ids.index_select(0, x.head_map)
+    logits = torch.bmm(x.q, pooled_k.index_select(0, x.head_map).transpose(1, 2)) / sqrt(d)
+    logits = logits + mapped_counts.clamp_min(1).log().unsqueeze(1)
+    segment_keep = mapped_counts[:, None, :].expand(hq, lq, -1) > 0
+    super_weights = _masked_softmax(logits, segment_keep)
+    output = torch.bmm(super_weights, pooled_v.index_select(0, x.head_map))
+
+    token_counts = mapped_counts.gather(1, mapped_segments).clamp_min(1)
+    expanded = super_weights.gather(
+        2, mapped_segments[:, None, :].expand(hq, lq, lk)
+    ) / token_counts[:, None, :]
+    mapped_valid = x.valid.index_select(0, x.head_map)
+    expanded = expanded.masked_fill(~mapped_valid[:, None, :], 0)
+
+    nonempty = (counts > 0).sum()
+    valid_total = x.valid.sum()
+    mapped_nonempty = (mapped_counts > 0).sum()
+    mapped_valid_total = mapped_valid.sum()
+    interactions = int((lq * mapped_nonempty).item())
+    scatter = int((lq * mapped_valid_total).item())
+    preprocessing = int((2 * d * (valid_total + nonempty)).item())
+    flops = attention_flops(interactions, d, scatter=scatter) + FlopCount(preprocessing=preprocessing)
+    return _finish(
+        x,
+        output,
+        expanded,
+        flops,
+        method="mean_pool_mc" if separate_mc else "mean_pool",
+        group_size=group_size,
+        offset=offset,
+    )
+
+
+def mean_pool(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    group_size: int | None = None,
+    g: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Vectorized block mean pooling with the frozen ``+log(n)`` rule."""
+
+    group_size = _parameter(group_size, g, "g", 8)
+    return _mean_pool_vectorized(
         q, k, v, key_valid_mask, token_masked,
         group_size=group_size, offset=offset, separate_mc=False,
     )
@@ -246,16 +367,16 @@ def mean_pool_mc(
     g: int | None = None,
     offset: int = 0,
 ) -> AttentionResult:
-    """Pool masked and clean keys into separate channels inside each block."""
+    """Vectorized masked/clean-separated block mean pooling."""
 
     group_size = _parameter(group_size, g, "g", 8)
-    return _mean_pool_impl(
+    return _mean_pool_vectorized(
         q, k, v, key_valid_mask, token_masked,
         group_size=group_size, offset=offset, separate_mc=True,
     )
 
 
-def nystrom(
+def _nystrom_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -313,6 +434,127 @@ def nystrom(
     return _finish(x, output, weights, flops, method="nystrom", num_landmarks=num_landmarks, offset=offset)
 
 
+def _landmark_segments(
+    valid: Tensor, num_landmarks: int, offset: int
+) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    """Map tokens to ``torch.tensor_split``-equivalent segments in batch."""
+
+    counts = valid.sum(dim=-1, dtype=torch.long)
+    landmark_counts = counts.clamp_max(num_landmarks)
+    normal_rank = valid.to(torch.long).cumsum(dim=-1) - 1
+    safe_counts = counts.clamp_min(1)
+    shifts = torch.remainder(torch.full_like(counts, offset), safe_counts)
+    rolled_rank = torch.remainder(normal_rank - shifts[:, None], safe_counts[:, None])
+
+    quotient = torch.div(safe_counts, landmark_counts.clamp_min(1), rounding_mode="floor")
+    remainder = torch.remainder(safe_counts, landmark_counts.clamp_min(1))
+    large_region = remainder * (quotient + 1)
+    in_large = rolled_rank < large_region[:, None]
+    large_segment = torch.div(rolled_rank, (quotient + 1)[:, None], rounding_mode="floor")
+    small_segment = remainder[:, None] + torch.div(
+        (rolled_rank - large_region[:, None]).clamp_min(0), quotient.clamp_min(1)[:, None],
+        rounding_mode="floor",
+    )
+    segments = torch.where(in_large, large_segment, small_segment)
+    segments = torch.where(valid, segments, torch.zeros_like(segments))
+    return segments.to(torch.long), counts, landmark_counts, rolled_rank
+
+
+def nystrom(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    num_landmarks: int | None = None,
+    m: int | None = None,
+    offset: int = 0,
+    pinv_rcond: float = 1e-6,
+) -> AttentionResult:
+    """Head-batched Nyström attention with vectorized segment landmarks."""
+
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    num_landmarks = _parameter(num_landmarks, m, "m", 64)
+    if x.q.shape[1] != x.k.shape[1]:
+        raise ValueError("Nyström segment landmarks require self-attention lengths")
+    if num_landmarks >= x.k.shape[1]:
+        result = dense_attention(q, k, v, key_valid_mask, token_masked)
+        return AttentionResult(
+            result.output, result.flops, result.weights,
+            {"method": "nystrom", "identity_endpoint": True},
+        )
+
+    hq, length, d = x.q.shape
+    mapped_valid = x.valid.index_select(0, x.head_map)
+    mapped_k = x.k.index_select(0, x.head_map)
+    mapped_v = x.v.index_select(0, x.head_map)
+    segments, valid_counts, landmark_counts, rolled_rank = _landmark_segments(
+        mapped_valid, num_landmarks, offset
+    )
+    positions = torch.arange(length, device=x.q.device)
+    order_keys = torch.where(mapped_valid, rolled_rank, length + positions[None, :])
+    compact_order = torch.argsort(order_keys, dim=-1, stable=True)
+    ordered_segments = segments.gather(1, compact_order)
+    ordered_valid = mapped_valid.gather(1, compact_order)
+    ordered_q = x.q.gather(1, compact_order.unsqueeze(-1).expand(-1, -1, d))
+    ordered_k = mapped_k.gather(1, compact_order.unsqueeze(-1).expand(-1, -1, d))
+    scatter_index = ordered_segments.unsqueeze(-1).expand(-1, -1, d)
+    valid_values = ordered_valid.unsqueeze(-1).to(x.q.dtype)
+
+    q_sums = x.q.new_zeros((hq, num_landmarks, d))
+    k_sums = x.k.new_zeros((hq, num_landmarks, d))
+    q_sums.scatter_add_(1, scatter_index, ordered_q * valid_values)
+    k_sums.scatter_add_(1, scatter_index, ordered_k * valid_values)
+    segment_counts = x.q.new_zeros((hq, num_landmarks))
+    segment_counts.scatter_add_(1, ordered_segments, ordered_valid.to(x.q.dtype))
+    denominators = segment_counts.clamp_min(1).unsqueeze(-1)
+    q_land = q_sums / denominators
+    k_land = k_sums / denominators
+    landmark_ids = torch.arange(num_landmarks, device=x.q.device)
+    landmark_valid = landmark_ids[None, :] < landmark_counts[:, None]
+
+    scale = sqrt(d)
+    a_logits = torch.bmm(x.q, k_land.transpose(1, 2)) / scale
+    a = _masked_softmax(a_logits, landmark_valid[:, None, :].expand_as(a_logits))
+    b_logits = torch.bmm(q_land, k_land.transpose(1, 2)) / scale
+    b_keep = landmark_valid[:, :, None] & landmark_valid[:, None, :]
+    b = _masked_softmax(b_logits, b_keep)
+    c_logits = torch.bmm(q_land, mapped_k.transpose(1, 2)) / scale
+    c_keep = landmark_valid[:, :, None] & mapped_valid[:, None, :]
+    c = _masked_softmax(c_logits, c_keep)
+
+    bridge = torch.bmm(a, torch.linalg.pinv(b, rtol=pinv_rcond))
+    approx = torch.bmm(bridge, c).clamp_min(0)
+    row_sum = approx.sum(-1, keepdim=True)
+    approx = torch.where(
+        row_sum > 0,
+        approx / row_sum.clamp_min(torch.finfo(approx.dtype).tiny),
+        approx,
+    )
+    output = torch.bmm(approx, mapped_v)
+
+    lm = landmark_counts
+    qk_terms = length * lm + lm.square() + lm * valid_counts
+    softmax_terms = qk_terms
+    qk_flops = int((2 * d * qk_terms.sum()).item())
+    softmax_flops = int((5 * softmax_terms.sum()).item())
+    av_flops = int((2 * d * length * valid_counts.sum()).item())
+    preprocessing = int(
+        (2 * d * valid_counts + 4 * length * lm.square() + 8 * lm.pow(3)).sum().item()
+    )
+    flops = FlopCount(
+        qk=qk_flops,
+        softmax=softmax_flops,
+        av=av_flops,
+        preprocessing=preprocessing,
+    )
+    return _finish(
+        x, output, approx, flops,
+        method="nystrom", num_landmarks=num_landmarks, offset=offset,
+    )
+
+
 def _window_keep(length_q: int, length_k: int, width: int, offset: int, device: torch.device) -> Tensor:
     if width <= 0:
         raise ValueError("window width must be positive")
@@ -354,7 +596,7 @@ def _apply_sparse(
     return _finish(x, output, weights, flops, method=method, **(metadata or {}))
 
 
-def sliding_window(
+def _sliding_window_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -373,7 +615,26 @@ def sliding_window(
     return _apply_sparse(x, keep, method="sliding_window", metadata={"window_width": window_width, "offset": offset})
 
 
-def _routing_scores(x: _Inputs, routing: RoutingMode) -> tuple[Tensor, int]:
+def sliding_window(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    window_width: int | None = None,
+    w: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Fully tensorized symmetric local-window attention."""
+
+    return _sliding_window_reference(
+        q, k, v, key_valid_mask, token_masked,
+        window_width=window_width, w=w, offset=offset,
+    )
+
+
+def _routing_scores_reference(x: _Inputs, routing: RoutingMode) -> tuple[Tensor, int]:
     """Return candidate scores [Hq,Lq,Lk] and score-computation interactions."""
 
     if routing not in {"G-a", "G-b", "query_head", "kv_group"}:
@@ -395,7 +656,7 @@ def _routing_scores(x: _Inputs, routing: RoutingMode) -> tuple[Tensor, int]:
     return scores, score_edges
 
 
-def _topk_keep(scores: Tensor, valid: Tensor, k: int) -> Tensor:
+def _topk_keep_reference(scores: Tensor, valid: Tensor, k: int) -> Tensor:
     if k <= 0:
         raise ValueError("k must be positive")
     hq, lq, lk = scores.shape
@@ -409,7 +670,7 @@ def _topk_keep(scores: Tensor, valid: Tensor, k: int) -> Tensor:
     return keep
 
 
-def topk(
+def _topk_reference(
     q: Tensor,
     key: Tensor | None = None,
     v: Tensor | None = None,
@@ -431,8 +692,8 @@ def topk(
     valid = x.valid.index_select(0, x.head_map)
     if top_k >= x.k.shape[1]:
         return _apply_sparse(x, torch.ones((x.q.shape[1], x.k.shape[1]), dtype=torch.bool, device=x.q.device), method="topk", metadata={"top_k": top_k, "routing": routing})
-    scores, scored_edges = _routing_scores(x, routing)
-    keep = _topk_keep(scores, valid, top_k)
+    scores, scored_edges = _routing_scores_reference(x, routing)
+    keep = _topk_keep_reference(scores, valid, top_k)
     comparisons = x.q.shape[0] * x.q.shape[1] * x.k.shape[1]
     if routing in {"G-a", "query_head"}:
         qk_edges = scored_edges
@@ -440,9 +701,87 @@ def topk(
     else:
         qk_edges = int(keep.sum().item())
         selection = 2 * x.q.shape[-1] * scored_edges + comparisons
+    del scores
     return _apply_sparse(
         x, keep, qk_interactions=qk_edges, selection=selection,
         method="topk", metadata={"top_k": top_k, "offset": offset, "routing": routing},
+    )
+
+
+def _routing_scores(x: _Inputs, routing: RoutingMode) -> tuple[Tensor, int]:
+    """Vectorized GQA routing scores for all query heads."""
+
+    if routing not in {"G-a", "G-b", "query_head", "kv_group"}:
+        raise ValueError("routing must be G-a/query_head or G-b/kv_group")
+    d = x.q.shape[-1]
+    if routing in {"G-a", "query_head"}:
+        mapped_k = x.k.index_select(0, x.head_map)
+        return torch.bmm(x.q, mapped_k.transpose(1, 2)) / sqrt(d), _dense_interactions(x)
+
+    hkv = x.k.shape[0]
+    members_per_group = x.q.shape[0] // hkv
+    shared_q = x.q.reshape(hkv, members_per_group, x.q.shape[1], d).mean(dim=1)
+    shared = torch.bmm(shared_q, x.k.transpose(1, 2)) / sqrt(d)
+    scores = shared.repeat_interleave(members_per_group, dim=0)
+    score_edges = int((x.q.shape[1] * x.valid.sum()).item())
+    return scores, score_edges
+
+
+def _topk_keep(scores: Tensor, valid: Tensor, k: int) -> Tensor:
+    if k <= 0:
+        raise ValueError("k must be positive")
+    take = min(k, scores.shape[-1])
+    candidate_scores = scores.masked_fill(~valid[:, None, :], -torch.inf)
+    chosen = torch.topk(candidate_scores, take, dim=-1, sorted=False).indices
+    chosen_valid = valid[:, None, :].expand_as(scores).gather(2, chosen)
+    keep = torch.zeros_like(scores, dtype=torch.bool)
+    keep.scatter_(2, chosen, chosen_valid)
+    return keep
+
+
+def topk(
+    q: Tensor,
+    key: Tensor | None = None,
+    v: Tensor | None = None,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    top_k: int | None = None,
+    k: int | Tensor | None = None,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """Vectorized oracle top-k with frozen pre-softmax ``-inf`` masking."""
+
+    key, k_alias = _key_and_k_alias(key, k)
+    if v is None:
+        raise ValueError("the value tensor is required")
+    top_k = _parameter(top_k, k_alias, "k")
+    x = _prepare(q, key, v, key_valid_mask, token_masked)
+    valid = x.valid.index_select(0, x.head_map)
+    if top_k >= x.k.shape[1]:
+        return _apply_sparse(
+            x,
+            torch.ones((x.q.shape[1], x.k.shape[1]), dtype=torch.bool, device=x.q.device),
+            method="topk",
+            metadata={"top_k": top_k, "routing": routing},
+        )
+    scores, scored_edges = _routing_scores(x, routing)
+    keep = _topk_keep(scores, valid, top_k)
+    comparisons = scores.numel()
+    if routing in {"G-a", "query_head"}:
+        qk_edges = scored_edges
+        selection = comparisons
+    else:
+        qk_edges = int(keep.sum().item())
+        selection = 2 * x.q.shape[-1] * scored_edges + comparisons
+    return _apply_sparse(
+        x,
+        keep,
+        qk_interactions=qk_edges,
+        selection=selection,
+        method="topk",
+        metadata={"top_k": top_k, "offset": offset, "routing": routing},
     )
 
 
@@ -639,7 +978,7 @@ def hybrid_topk(
     )
 
 
-def hybrid_pool(
+def _hybrid_pool_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -707,7 +1046,98 @@ def hybrid_pool(
     )
 
 
-def random_projection(
+def hybrid_pool(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    group_size: int | None = None,
+    window_width: int | None = None,
+    g: int | None = None,
+    w: int | None = None,
+    offset: int = 0,
+) -> AttentionResult:
+    """Vectorized exact-window plus disjoint far-field segment pooling."""
+
+    group_size = _parameter(group_size, g, "g")
+    window_width = _parameter(window_width, w, "w")
+    x = _prepare(q, k, v, key_valid_mask, token_masked)
+    if window_width >= x.k.shape[1]:
+        return _apply_sparse(
+            x,
+            torch.ones((x.q.shape[1], x.k.shape[1]), dtype=torch.bool, device=x.q.device),
+            method="hybrid_pool",
+            metadata={"group_size": group_size, "window_width": window_width},
+        )
+
+    hq, lq, d = x.q.shape
+    lk = x.k.shape[1]
+    local_mask = _window_keep(lq, lk, window_width, offset, x.q.device)
+    mapped_valid = x.valid.index_select(0, x.head_map)
+    mapped_k = x.k.index_select(0, x.head_map)
+    mapped_v = x.v.index_select(0, x.head_map)
+    local_keep = local_mask[None, :, :] & mapped_valid[:, None, :]
+    far_keep = ~local_mask[None, :, :] & mapped_valid[:, None, :]
+
+    positions = torch.arange(lk, device=x.q.device)
+    block_ids = torch.div(positions + offset, group_size, rounding_mode="floor")
+    block_ids = (block_ids - block_ids[0]).to(torch.long)
+    num_blocks = int(block_ids[-1].item()) + 1
+    scatter_ids = block_ids[None, None, :].expand(hq, lq, lk)
+
+    token_logits = torch.bmm(x.q, mapped_k.transpose(1, 2)) / sqrt(d)
+    far_sums = x.q.new_zeros((hq, lq, num_blocks))
+    far_sums.scatter_add_(2, scatter_ids, token_logits.masked_fill(~far_keep, 0))
+    far_counts = x.q.new_zeros((hq, lq, num_blocks))
+    far_counts.scatter_add_(2, scatter_ids, far_keep.to(x.q.dtype))
+    far_nonempty = far_counts > 0
+    far_logits = far_sums / far_counts.clamp_min(1) + far_counts.clamp_min(1).log()
+
+    local_logits = token_logits.masked_fill(~local_keep, -torch.inf)
+    del token_logits, far_sums
+    far_logits = far_logits.masked_fill(~far_nonempty, -torch.inf)
+    normalizer = torch.maximum(
+        local_logits.amax(dim=-1, keepdim=True),
+        far_logits.amax(dim=-1, keepdim=True),
+    )
+    safe_normalizer = torch.where(torch.isfinite(normalizer), normalizer, torch.zeros_like(normalizer))
+    local_exp = torch.exp(local_logits - safe_normalizer).masked_fill(~local_keep, 0)
+    far_exp = torch.exp(far_logits - safe_normalizer).masked_fill(~far_nonempty, 0)
+    del local_logits, far_logits, safe_normalizer
+    denominator = local_exp.sum(dim=-1, keepdim=True) + far_exp.sum(dim=-1, keepdim=True)
+    denominator = denominator.clamp_min(torch.finfo(x.q.dtype).tiny)
+    local_weights = local_exp / denominator
+    far_weights = far_exp / denominator
+    del local_exp, far_exp, denominator
+
+    far_weights = far_weights / far_counts.clamp_min(1)
+    expanded = local_weights + far_weights.gather(2, scatter_ids).masked_fill(~far_keep, 0)
+    output = torch.bmm(expanded, mapped_v)
+
+    local_components = local_keep.sum()
+    far_components = far_nonempty.sum()
+    interactions = int((local_components + far_components).item())
+    scatter = int((lq * mapped_valid.sum()).item())
+    far_tokens = far_keep.sum()
+    preprocessing = int((2 * d * (far_tokens + far_components)).item())
+    flops = attention_flops(interactions, d, scatter=scatter) + FlopCount(
+        preprocessing=preprocessing
+    )
+    return _finish(
+        x,
+        output,
+        expanded,
+        flops,
+        method="hybrid_pool",
+        group_size=group_size,
+        window_width=window_width,
+        offset=offset,
+    )
+
+
+def _random_projection_reference(
     q: Tensor,
     k: Tensor,
     v: Tensor,
@@ -758,6 +1188,35 @@ def random_projection(
     return _finish(
         x, output, weights, flops, method="random_projection",
         rank=r, seed=seed, offset=offset, routing=routing,
+    )
+
+
+def random_projection(
+    q: Tensor,
+    k: Tensor,
+    v: Tensor,
+    key_valid_mask: Tensor | None = None,
+    token_masked: Tensor | None = None,
+    *,
+    rank: int | None = None,
+    r: int | None = None,
+    seed: int = 0,
+    offset: int = 0,
+    routing: RoutingMode = "G-a",
+) -> AttentionResult:
+    """Already-vectorized random sequence projection (reference-preserving wrapper)."""
+
+    return _random_projection_reference(
+        q,
+        k,
+        v,
+        key_valid_mask,
+        token_masked,
+        rank=rank,
+        r=r,
+        seed=seed,
+        offset=offset,
+        routing=routing,
     )
 
 
