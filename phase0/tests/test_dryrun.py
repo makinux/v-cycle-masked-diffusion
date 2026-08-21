@@ -17,6 +17,7 @@ from phase0.scripts.w1_dryrun import (
     build_projection,
     extrapolate_gpu_time,
     load_benchmark_documents,
+    metric_suite,
     parse_args,
     plan_counts,
     run_dryrun,
@@ -111,6 +112,23 @@ def test_benchmark_callable_reports_requested_repeats_on_cpu() -> None:
     assert len(timing.samples_seconds) == 3
     assert timing.warmups == 1 and timing.repeats == 3
     assert timing.mean_seconds >= 0
+
+
+def test_metric_suite_transfers_only_device_reduced_scalars() -> None:
+    generator = torch.Generator().manual_seed(41)
+    teacher = torch.randn((1, 16, 73), generator=generator, dtype=torch.bfloat16)
+    hooked = torch.randn((1, 16, 73), generator=generator, dtype=torch.bfloat16)
+    result = metric_suite(
+        teacher,
+        hooked,
+        top_k=4,
+        maximum_chunk_elements=2 * teacher.shape[-1],
+    )
+    assert result["positions"] == 16 and result["vocab"] == 73
+    assert result["top_k"] == 4
+    assert "top2k_kendall_tau_b" in result
+    assert result["host_transfer_values"] == 5
+    assert result["host_transfer_bytes"] == 5 * torch.tensor(0.0).element_size()
 
 
 def test_cli_members_and_repeats_are_parsed() -> None:

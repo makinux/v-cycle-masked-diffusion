@@ -35,7 +35,10 @@ from phase0.src.approximators import APPROXIMATORS, AttentionResult
 from phase0.src.data import verify_manifest
 from phase0.src.flops import MatchSolution, solve_i_match
 from phase0.src.hooks import AttentionReplacementHook, FunctionalAttentionHook, HookContext
-from phase0.src.metrics import entropy_normalized_kl, paired_kl, topk_jaccard
+from phase0.src.metrics import (
+    logits_metric_suite_torch,
+    summarize_logits_metric_suite_torch,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -93,8 +96,8 @@ ASSUMPTIONS = (
     "across members, budgets, and replacement modes.",
     "A layer-band mode adds 1.3 all-layer-forward equivalents to the primary all-layer mode "
     "(combined replacement-mode weight 2.3).",
-    "Metrics are evaluated for every hooked-forward equivalent and serialize GPU-to-CPU "
-    "transfer with the NumPy fp64 metric implementation.",
+    "Metrics are evaluated for every hooked-forward equivalent; full-vocabulary reductions "
+    "run in fp32 on the logits device and only scalar summaries are transferred to CPU.",
     "Profiling covers 8 sequences for every model x mask-rate x state x layer cell; the "
     "measured one-layer unit price proxies all 60 planned layers.",
     "The rollout plan contains 128 prompts x 256 steps x 8 conditions x 2 models; the pilot "
@@ -319,57 +322,50 @@ def metric_suite(
     hooked_logits: Tensor,
     *,
     top_k: int = METRIC_TOP_K,
-    maximum_chunk_elements: int = 8_000_000,
-) -> dict[str, float | int]:
-    """Paired KL + entropy-floor NKL + confidence-position Jaccard.
+    maximum_chunk_elements: int = 64_000_000,
+    null_kls: Mapping[str, Tensor] | None = None,
+) -> dict[str, float | int | bool]:
+    """Run the complete metric reduction on-device, then copy only scalars.
 
-    Moving both complete logits matrices to CPU is inside this function.  The
-    vocabulary axis is then processed in position chunks so the existing fp64
-    NumPy metrics do not require several full-vocabulary temporary copies.
+    The expensive vocabulary-axis log-softmax/KL work is fp32 even for bf16
+    model outputs.  Per-position columns, top-K set operations, top-2K tau-b,
+    and optional null-relative F remain on the logits device.  The one host
+    transfer contains only the final scalar summaries.
     """
 
-    full = _as_logits_matrix(teacher_logits).detach().float().cpu().numpy()
-    approx = _as_logits_matrix(hooked_logits).detach().float().cpu().numpy()
+    full = _as_logits_matrix(teacher_logits)
+    approx = _as_logits_matrix(hooked_logits)
     if full.shape != approx.shape:
         raise ValueError("teacher and hooked logits must have identical shapes")
     length, vocab = full.shape
-    rows_per_chunk = max(1, maximum_chunk_elements // max(1, vocab))
-    kl_sum = 0.0
-    nkl_sum = 0.0
-    nkl_count = 0
-    excluded_count = 0
-    full_confidence = np.empty(length, dtype=np.float64)
-    approx_confidence = np.empty(length, dtype=np.float64)
-
-    for start in range(0, length, rows_per_chunk):
-        end = min(length, start + rows_per_chunk)
-        left = full[start:end]
-        right = approx[start:end]
-        kl = paired_kl(left, right, from_logits=True)
-        nkl = entropy_normalized_kl(left, right, from_logits=True)
-        kl_sum += float(kl.sum())
-        included = nkl.included_values
-        nkl_sum += float(included.sum())
-        nkl_count += int(included.size)
-        excluded_count += int(nkl.excluded.sum())
-
-        # M3 uses a top-K set over positions.  Confidence is each position's
-        # largest token probability, matching the scheduler's transfer score.
-        for source, destination in ((left, full_confidence), (right, approx_confidence)):
-            shifted = source.astype(np.float64) - source.max(axis=-1, keepdims=True)
-            exp = np.exp(shifted)
-            destination[start:end] = exp.max(axis=-1) / exp.sum(axis=-1)
-
     k = min(int(top_k), length)
-    return {
-        "paired_kl_mean": kl_sum / max(1, length),
-        "entropy_floor_nkl_mean": nkl_sum / max(1, nkl_count),
-        "entropy_floor_exclusion_rate": excluded_count / max(1, length),
-        "topk_jaccard": float(topk_jaccard(full_confidence, approx_confidence, k)),
-        "top_k": k,
-        "positions": length,
-        "vocab": vocab,
+    result = logits_metric_suite_torch(
+        full,
+        approx,
+        top_k=k,
+        maximum_chunk_elements=maximum_chunk_elements,
+        null_kls=null_kls,
+    )
+    device_summary = summarize_logits_metric_suite_torch(result)
+    names = tuple(device_summary)
+    # This is the only metric-data device-to-host transfer: five core scalars,
+    # plus twelve scalars when all four optional null cells are supplied.
+    host_summary = torch.stack([device_summary[name] for name in names]).detach().cpu()
+    host_values = host_summary.tolist()
+    summary: dict[str, float | int | bool] = {
+        name: (bool(value) if name.endswith("_reportable") else float(value))
+        for name, value in zip(names, host_values, strict=True)
     }
+    summary.update(
+        {
+            "top_k": k,
+            "positions": length,
+            "vocab": vocab,
+            "host_transfer_values": host_summary.numel(),
+            "host_transfer_bytes": host_summary.numel() * host_summary.element_size(),
+        }
+    )
+    return summary
 
 
 class _CaptureLayerHook(AttentionReplacementHook):
@@ -946,7 +942,7 @@ def run_dryrun(
     if hooked_logits is None:
         raise RuntimeError("no hooked logits were produced")
 
-    emit("metric suite (including GPU-to-CPU transfer)")
+    emit("metric suite (on-device fp32 reduction + scalar GPU-to-CPU transfer)")
     metric_timing, metric_values = benchmark_callable(
         lambda: metric_suite(
             teacher_logits,
