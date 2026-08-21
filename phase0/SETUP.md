@@ -85,12 +85,28 @@ Docker Hub `pytorch/pytorch` の 2.12 系タグを確認(§1 チェックリス�
 - HF リポジトリ: **`nieshen/SMDM`**、採用チェックポイント: **`mdm-1028M-3300e18-rsl-0.01-bs-1024.safetensors`**(1028M non-embedding、最大計算量版)
 - **形式は litgpt(TinyLlama 系)ベースの独自 safetensors で AutoModel 不可** → 専用アダプタが必要(実装は adapters タスクで対応)。tokenizer は TinyLlama 系(実装時に確認)
 
+## スタック刷新: カーネル 7.0 + TheRock 正規 gfx1151 wheel(2026-08-21 完了)
+
+**背景**: 旧構成(kernel 6.8.0-137 + DKMS amdgpu 6.12.12 + rocm6.4 wheel + gfx1100 互換モード)は、fused SDPA → attention_mask 経路 → gather 系と GPU hang が連鎖し(4 段プローブで attention_mask 経路が引き金と特定)、hang のたびに同居 Vulkan サービスが固着して再起動を要した。回避策の積み増しを止め、構造的解決に切替えた。
+
+**実施内容**(ユーザーの sudo 操作 + 再検証):
+1. HWE カーネル導入(`linux-generic-hwe-24.04` → **7.0.0-30-generic**)。旧 amdgpu-dkms は新カーネルでビルド不能のため削除(内蔵 amdgpu に移行。Vulkan/RADV サービスへの影響なし)
+2. GRUB の saved_entry が 6.8.0-137 に**ピン留めされていた**ため(ROCm 6.4.4 世代の設定)、`grub-set-default` でエントリ名明示により 7.0.0-30 へ変更
+3. 検証結果: **TheRock nightly wheel(torch 2.10.0+rocm7.13、`.venv`)が互換モードなしで全スモーク通過**。bf16 matmul **21.5 TFLOPS**(旧構成 15.3 の 1.4 倍)。テスト 94 件通過。**スケジューラ一致テスト LLaDA ×3 / Dream ×3 全 PASS**(HSA_OVERRIDE なし・VCYCLE_DECISION_DEVICE なし)
+
+**現行の運用ポリシー(v2)**:
+- **主環境 = `.venv`(TheRock gfx1151 wheel)、環境変数の追加指定は不要**。`.venv-rocm64` + `HSA_OVERRIDE_GFX_VERSION=11.0.0` は旧カーネル用フォールバックとして残置(使用非推奨)
+- `VCYCLE_DECISION_DEVICE` は新スタックでは不要(コードは残置 — 他環境での保険)
+- LLaDA の手動 SDPA(材料化)は**引き続き既定**(公式挙動と数値等価、フェーズ0 解析と同型)。fused SDPA の再評価は速度最適化の課題として dry-run 後に実施可
+- 実験ウィンドウ運用(gpt-oss 停止/復帰)は継続。ウィンドウ内の各ジョブに `timeout` を必ず付け、後始末が hang に巻き込まれないようにする(2026-08-19〜21 の教訓)
+
 ## 残り W1 項目(未実施)
 
-- [ ] 公式スケジューラの再現一致確認(実装は 2026-08-19 着手済み、dev187 での実行待ち)
-- [ ] SMDM チェックポイントのロード検証(ダウンロードは 2026-08-19 開始)
-- [ ] 1% dry-run と予算再積算
-- [ ] bf16 実モデル恒等性テスト(アダプタ接続後)
+- [x] 公式スケジューラの再現一致確認 — **完了(2026-08-21、両モデル全 PASS)**
+- [x] SMDM チェックポイントのロード検証 — 完了(2026-08-19、forward finite 確認)
+- [ ] 1% dry-run と予算再積算(新スタックの実測 21.5 TFLOPS で再見積り)
+- [ ] bf16 実モデル恒等性テスト(置換フック接続後)
+- [ ] A0 直前の新規性最終スイープ → `phase0-prereg-A0` タグ
 - [ ] BA-Att / PulseCol 忠実実装の受け入れテスト(実装は 2026-07-22 に着手済み)
 - [ ] 1% dry-run と予算再積算(GPU 機種別)
 - [ ] holdout H の manifest 凍結(実コーパス取得後)
