@@ -73,3 +73,14 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     digests remain unchanged. Runtime failures use the preregistered floor:
     continue at completed `n>=256` (measured simulation power 0.879 at n=256)
     and report every failure; stop below 256.
+12. **A1 head-importance sampling split (2026-08-24).** The dev187 probe measured
+    22.7 s per B=8 head batch for LLaDA at L=2048, i.e. 48 min per state for the
+    full 1024-head ranking (13 h for 16 states). Because the ranking stage cost
+    scales with the number of states while the frozen mean collection and the
+    top-20% simultaneous ablation cost only one forward per state, the CLI gains
+    `--importance-states`: the per-head ranking is computed on the first 4
+    sampled tuning states, while head means and the kappa eligibility median use
+    all 16 (8 documents x 2 states). The protocol's ablation semantics, the
+    top-20% rule, the aggregation (per-document median -> across-document
+    median), and kappa = 0.1 nat are unchanged; only the ranking sample size is
+    reduced. Rank stability is reported via the ranking's own per-state spread.

@@ -231,6 +231,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--seq-len", type=int, default=2048)
     parser.add_argument("--batch-heads", type=int, default=8)
     parser.add_argument(
+        "--importance-states",
+        type=int,
+        default=0,
+        help="head ランキングに使う状態数(0=全状態)。平均収集と kappa 同時 ablation は"
+        " 常に全状態を使う。ランキングだけ状態数に比例して重いための分離",
+    )
+    parser.add_argument(
         "--out", type=Path, default=None,
         help="default: phase0/data/kappa_{model}.json",
     )
@@ -314,9 +321,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     phase_started = time.perf_counter()
+    if args.importance_states and args.importance_states < len(states):
+        importance_states = list(states[: args.importance_states])
+        emit(
+            f"[importance] ranking uses {len(importance_states)}/{len(states)} states "
+            "(means and kappa ablation still use all states)"
+        )
+    else:
+        importance_states = list(states)
     importance = measure_batched_head_importance(
         adapter,
-        states,
+        importance_states,
         frozen.means,
         batch_heads=args.batch_heads,
         progress=emit,
@@ -358,6 +373,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "model": args.model,
             "docs": args.docs,
             "states_per_doc": args.states_per_doc,
+            "importance_states": len(importance_states),
             "seq_len": args.seq_len,
             "batch_heads": args.batch_heads,
             "gen_length": GEN_LENGTH,
