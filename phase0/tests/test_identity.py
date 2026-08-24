@@ -25,6 +25,8 @@ from phase0.src.approximators import (
     sliding_window,
     topk,
 )
+from phase0.src.adapters import _manual_sdpa
+from phase0.src.faithful import ba_att
 from phase0.src.hooks import HookContext, NoOpAttentionHook
 from phase0.src.rollout import (
     ModelStepResult,
@@ -67,6 +69,33 @@ def test_full_degenerate_endpoints_match_dense(tensors) -> None:
     for result in candidates:
         _assert_same(result.output, full.output)
         _assert_same(result.weights, full.weights)
+
+
+def test_bf16_degenerate_endpoints_match_manual_sdpa_value_path_exactly() -> None:
+    """Freeze fp32 QK/softmax -> bf16 probabilities -> bf16 AV ordering."""
+
+    generator = torch.Generator().manual_seed(29)
+    q = torch.randn(1, 4, 12, 8, generator=generator, dtype=torch.bfloat16)
+    k = torch.randn(1, 2, 12, 8, generator=generator, dtype=torch.bfloat16)
+    v = torch.randn(1, 2, 12, 8, generator=generator, dtype=torch.bfloat16)
+    expected = _manual_sdpa(q, k, v, enable_gqa=True)[0]
+    candidates = (
+        dense_attention(q[0], k[0], v[0]),
+        mean_pool(q[0], k[0], v[0], group_size=1),
+        sliding_window(q[0], k[0], v[0], window_width=q.shape[-2]),
+        topk(q[0], k[0], v[0], top_k=q.shape[-2], routing="G-a"),
+        nystrom(q[0], k[0], v[0], num_landmarks=q.shape[-2]),
+        ba_att(q[0], k[0], v[0], block_size=3, num_blocks=4),
+    )
+    for result in candidates:
+        assert result.output.dtype == v.dtype
+        assert torch.equal(result.output, expected)
+
+    # Nyström's non-degenerate pinv also receives fp32 softmax matrices now;
+    # no late fp32-AV-to-bf16 compatibility wrapper is needed.
+    approximate_nystrom = nystrom(q[0], k[0], v[0], num_landmarks=3)
+    assert approximate_nystrom.output.dtype == v.dtype
+    assert torch.isfinite(approximate_nystrom.output).all()
 
 
 def test_short_parameter_aliases_match_protocol_notation(tensors) -> None:

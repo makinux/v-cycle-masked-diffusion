@@ -102,13 +102,34 @@ def _masked_softmax(logits: Tensor, keep: Tensor) -> Tensor:
     return torch.where(any_key, probs, torch.zeros_like(probs))
 
 
+def _scaled_attention_scores(q: Tensor, k: Tensor) -> Tensor:
+    """Match the materialized SDPA score path exactly.
+
+    Model Q/K tensors are bf16 on dev187, but the materialized adapter computes
+    QK and softmax in fp32.  Keeping this operation in one helper also prevents
+    an accidental ``/ sqrt(d)`` spelling from changing the rounded fp32 score
+    relative to :func:`phase0.src.adapters._manual_sdpa`, which multiplies by
+    ``d ** -0.5``.
+    """
+
+    return torch.matmul(q.float(), k.float().transpose(-2, -1)) * (
+        q.shape[-1] ** -0.5
+    )
+
+
+def _value_mix(weights: Tensor, value: Tensor) -> Tensor:
+    """Apply attention weights using the materialized SDPA AV dtype path."""
+
+    return torch.matmul(weights.to(value.dtype), value)
+
+
 def _dense_tensors(x: _Inputs) -> tuple[Tensor, Tensor, Tensor]:
     mapped_k = x.k.index_select(0, x.head_map)
     mapped_v = x.v.index_select(0, x.head_map)
-    logits = torch.matmul(x.q, mapped_k.transpose(-1, -2)) / sqrt(x.q.shape[-1])
+    logits = _scaled_attention_scores(x.q, mapped_k)
     keep = x.valid.index_select(0, x.head_map)[:, None, :].expand_as(logits)
     weights = _masked_softmax(logits, keep)
-    return weights @ mapped_v, weights, keep
+    return _value_mix(weights, mapped_v), weights, keep
 
 
 def _dense_interactions(x: _Inputs) -> int:
@@ -182,8 +203,8 @@ def _mean_pool_impl_reference(
     x = _prepare(q, k, v, key_valid_mask, token_masked)
     hq, lq, d = x.q.shape
     lk = x.k.shape[1]
-    outputs = torch.zeros((hq, lq, d), dtype=x.q.dtype, device=x.q.device)
-    expanded = torch.zeros((hq, lq, lk), dtype=x.q.dtype, device=x.q.device)
+    outputs = torch.zeros((hq, lq, d), dtype=x.v.dtype, device=x.q.device)
+    expanded = torch.zeros((hq, lq, lk), dtype=torch.float32, device=x.q.device)
     groups_by_kv = [_pool_groups(x, h, group_size, offset, separate_mc) for h in range(x.k.shape[0])]
     preprocessing = 0
     for kvh, groups in enumerate(groups_by_kv):
@@ -199,9 +220,9 @@ def _mean_pool_impl_reference(
         pooled_k = torch.stack([x.k[kvh, idx].mean(0) for idx in groups])
         pooled_v = torch.stack([x.v[kvh, idx].mean(0) for idx in groups])
         counts = torch.tensor([idx.numel() for idx in groups], dtype=x.q.dtype, device=x.q.device)
-        logits = x.q[qh] @ pooled_k.T / sqrt(d) + counts.log()
+        logits = _scaled_attention_scores(x.q[qh], pooled_k) + counts.float().log()
         super_weights = torch.softmax(logits, dim=-1)
-        outputs[qh] = super_weights @ pooled_v
+        outputs[qh] = _value_mix(super_weights, pooled_v)
         for j, idx in enumerate(groups):
             expanded[qh, :, idx] = super_weights[:, j, None] / counts[j]
         interactions += lq * len(groups)
@@ -304,11 +325,13 @@ def _mean_pool_vectorized(
 
     mapped_counts = counts.index_select(0, x.head_map)
     mapped_segments = segment_ids.index_select(0, x.head_map)
-    logits = torch.bmm(x.q, pooled_k.index_select(0, x.head_map).transpose(1, 2)) / sqrt(d)
-    logits = logits + mapped_counts.clamp_min(1).log().unsqueeze(1)
+    logits = _scaled_attention_scores(
+        x.q, pooled_k.index_select(0, x.head_map)
+    )
+    logits = logits + mapped_counts.float().clamp_min(1).log().unsqueeze(1)
     segment_keep = mapped_counts[:, None, :].expand(hq, lq, -1) > 0
     super_weights = _masked_softmax(logits, segment_keep)
-    output = torch.bmm(super_weights, pooled_v.index_select(0, x.head_map))
+    output = _value_mix(super_weights, pooled_v.index_select(0, x.head_map))
 
     token_counts = mapped_counts.gather(1, mapped_segments).clamp_min(1)
     expanded = super_weights.gather(
@@ -400,8 +423,8 @@ def _nystrom_reference(
         result = dense_attention(q, k, v, key_valid_mask, token_masked)
         return AttentionResult(result.output, result.flops, result.weights, {"method": "nystrom", "identity_endpoint": True})
     hq, length, d = x.q.shape
-    output = torch.zeros((hq, length, d), dtype=x.q.dtype, device=x.q.device)
-    weights = torch.zeros((hq, length, length), dtype=x.q.dtype, device=x.q.device)
+    output = torch.zeros((hq, length, d), dtype=x.v.dtype, device=x.q.device)
+    weights = torch.zeros((hq, length, length), dtype=torch.float32, device=x.q.device)
     qk_flops = softmax_flops = av_flops = preprocessing = 0
     for qh in range(hq):
         kvh = int(x.head_map[qh])
@@ -414,16 +437,16 @@ def _nystrom_reference(
         segments = [part for part in torch.tensor_split(valid_idx, m) if part.numel()]
         q_land = torch.stack([x.q[qh, idx].mean(0) for idx in segments])
         k_land = torch.stack([x.k[kvh, idx].mean(0) for idx in segments])
-        a = torch.softmax(x.q[qh] @ k_land.T / sqrt(d), dim=-1)
-        b = torch.softmax(q_land @ k_land.T / sqrt(d), dim=-1)
-        c_logits = q_land @ x.k[kvh].T / sqrt(d)
+        a = torch.softmax(_scaled_attention_scores(x.q[qh], k_land), dim=-1)
+        b = torch.softmax(_scaled_attention_scores(q_land, k_land), dim=-1)
+        c_logits = _scaled_attention_scores(q_land, x.k[kvh])
         c_keep = x.valid[kvh][None, :].expand(m, -1)
         c = _masked_softmax(c_logits, c_keep)
         approx = a @ torch.linalg.pinv(b, rtol=pinv_rcond) @ c
         approx = approx.clamp_min(0)
         row_sum = approx.sum(-1, keepdim=True)
         approx = torch.where(row_sum > 0, approx / row_sum.clamp_min(torch.finfo(approx.dtype).tiny), approx)
-        output[qh] = approx @ x.v[kvh]
+        output[qh] = _value_mix(approx, x.v[kvh])
         weights[qh] = approx
         valid_count = int(valid_idx.numel())
         qk_flops += 2 * d * (length * m + m * m + m * valid_count)
@@ -514,13 +537,12 @@ def nystrom(
     landmark_ids = torch.arange(num_landmarks, device=x.q.device)
     landmark_valid = landmark_ids[None, :] < landmark_counts[:, None]
 
-    scale = sqrt(d)
-    a_logits = torch.bmm(x.q, k_land.transpose(1, 2)) / scale
+    a_logits = _scaled_attention_scores(x.q, k_land)
     a = _masked_softmax(a_logits, landmark_valid[:, None, :].expand_as(a_logits))
-    b_logits = torch.bmm(q_land, k_land.transpose(1, 2)) / scale
+    b_logits = _scaled_attention_scores(q_land, k_land)
     b_keep = landmark_valid[:, :, None] & landmark_valid[:, None, :]
     b = _masked_softmax(b_logits, b_keep)
-    c_logits = torch.bmm(q_land, mapped_k.transpose(1, 2)) / scale
+    c_logits = _scaled_attention_scores(q_land, mapped_k)
     c_keep = landmark_valid[:, :, None] & mapped_valid[:, None, :]
     c = _masked_softmax(c_logits, c_keep)
 
@@ -532,7 +554,7 @@ def nystrom(
         approx / row_sum.clamp_min(torch.finfo(approx.dtype).tiny),
         approx,
     )
-    output = torch.bmm(approx, mapped_v)
+    output = _value_mix(approx, mapped_v)
 
     lm = landmark_counts
     qk_terms = length * lm + lm.square() + lm * valid_counts
@@ -584,9 +606,9 @@ def _apply_sparse(
     keep = keep & valid
     mapped_k = x.k.index_select(0, x.head_map)
     mapped_v = x.v.index_select(0, x.head_map)
-    logits = torch.matmul(x.q, mapped_k.transpose(-1, -2)) / sqrt(d)
+    logits = _scaled_attention_scores(x.q, mapped_k)
     weights = _masked_softmax(logits, keep)
-    output = weights @ mapped_v
+    output = _value_mix(weights, mapped_v)
     edges = int(keep.sum().item())
     full_valid = torch.equal(keep, valid.expand_as(keep))
     base = attention_flops(edges, d, scatter=0 if full_valid else edges)
@@ -643,14 +665,18 @@ def _routing_scores_reference(x: _Inputs, routing: RoutingMode) -> tuple[Tensor,
     d = x.q.shape[-1]
     if mode == "G-a":
         mapped_k = x.k.index_select(0, x.head_map)
-        scores = torch.matmul(x.q, mapped_k.transpose(-1, -2)) / sqrt(d)
+        scores = _scaled_attention_scores(x.q, mapped_k)
         return scores, _dense_interactions(x)
-    scores = torch.empty((x.q.shape[0], x.q.shape[1], x.k.shape[1]), dtype=x.q.dtype, device=x.q.device)
+    scores = torch.empty(
+        (x.q.shape[0], x.q.shape[1], x.k.shape[1]),
+        dtype=torch.float32,
+        device=x.q.device,
+    )
     score_edges = 0
     for kvh in range(x.k.shape[0]):
         members = torch.nonzero(x.head_map == kvh, as_tuple=False).flatten()
         shared_q = x.q.index_select(0, members).mean(0)
-        shared = shared_q @ x.k[kvh].T / sqrt(d)
+        shared = _scaled_attention_scores(shared_q, x.k[kvh])
         scores[members] = shared
         score_edges += x.q.shape[1] * int(x.valid[kvh].sum().item())
     return scores, score_edges
@@ -716,12 +742,12 @@ def _routing_scores(x: _Inputs, routing: RoutingMode) -> tuple[Tensor, int]:
     d = x.q.shape[-1]
     if routing in {"G-a", "query_head"}:
         mapped_k = x.k.index_select(0, x.head_map)
-        return torch.bmm(x.q, mapped_k.transpose(1, 2)) / sqrt(d), _dense_interactions(x)
+        return _scaled_attention_scores(x.q, mapped_k), _dense_interactions(x)
 
     hkv = x.k.shape[0]
     members_per_group = x.q.shape[0] // hkv
     shared_q = x.q.reshape(hkv, members_per_group, x.q.shape[1], d).mean(dim=1)
-    shared = torch.bmm(shared_q, x.k.transpose(1, 2)) / sqrt(d)
+    shared = _scaled_attention_scores(shared_q, x.k)
     scores = shared.repeat_interleave(members_per_group, dim=0)
     score_edges = int((x.q.shape[1] * x.valid.sum()).item())
     return scores, score_edges
@@ -1005,8 +1031,8 @@ def _hybrid_pool_reference(
     lk = x.k.shape[1]
     local_mask = _window_keep(lq, lk, window_width, offset, x.q.device)
     ids = _block_ids(lk, group_size, offset)
-    output = torch.zeros((hq, lq, d), dtype=x.q.dtype, device=x.q.device)
-    expanded = torch.zeros((hq, lq, lk), dtype=x.q.dtype, device=x.q.device)
+    output = torch.zeros((hq, lq, d), dtype=x.v.dtype, device=x.q.device)
+    expanded = torch.zeros((hq, lq, lk), dtype=torch.float32, device=x.q.device)
     interactions = scatter = preprocessing = 0
     for qh in range(hq):
         kvh = int(x.head_map[qh])
@@ -1031,10 +1057,10 @@ def _hybrid_pool_reference(
                 continue
             ck = torch.stack(components_k)
             cv = torch.stack(components_v)
-            corr = torch.tensor(corrections, dtype=x.q.dtype, device=x.q.device)
-            logits = x.q[qh, row] @ ck.T / sqrt(d) + corr
+            corr = torch.tensor(corrections, dtype=torch.float32, device=x.q.device)
+            logits = _scaled_attention_scores(x.q[qh, row], ck) + corr
             probs = torch.softmax(logits, dim=-1)
-            output[qh, row] = probs @ cv
+            output[qh, row] = _value_mix(probs, cv)
             for z, idx in enumerate(component_idx):
                 expanded[qh, row, idx] = probs[z] / idx.numel()
             interactions += len(components_k)
@@ -1087,11 +1113,13 @@ def hybrid_pool(
     num_blocks = int(block_ids[-1].item()) + 1
     scatter_ids = block_ids[None, None, :].expand(hq, lq, lk)
 
-    token_logits = torch.bmm(x.q, mapped_k.transpose(1, 2)) / sqrt(d)
-    far_sums = x.q.new_zeros((hq, lq, num_blocks))
+    token_logits = _scaled_attention_scores(x.q, mapped_k)
+    far_sums = torch.zeros(
+        (hq, lq, num_blocks), dtype=torch.float32, device=x.q.device
+    )
     far_sums.scatter_add_(2, scatter_ids, token_logits.masked_fill(~far_keep, 0))
-    far_counts = x.q.new_zeros((hq, lq, num_blocks))
-    far_counts.scatter_add_(2, scatter_ids, far_keep.to(x.q.dtype))
+    far_counts = torch.zeros_like(far_sums)
+    far_counts.scatter_add_(2, scatter_ids, far_keep.to(torch.float32))
     far_nonempty = far_counts > 0
     far_logits = far_sums / far_counts.clamp_min(1) + far_counts.clamp_min(1).log()
 
@@ -1107,14 +1135,14 @@ def hybrid_pool(
     far_exp = torch.exp(far_logits - safe_normalizer).masked_fill(~far_nonempty, 0)
     del local_logits, far_logits, safe_normalizer
     denominator = local_exp.sum(dim=-1, keepdim=True) + far_exp.sum(dim=-1, keepdim=True)
-    denominator = denominator.clamp_min(torch.finfo(x.q.dtype).tiny)
+    denominator = denominator.clamp_min(torch.finfo(denominator.dtype).tiny)
     local_weights = local_exp / denominator
     far_weights = far_exp / denominator
     del local_exp, far_exp, denominator
 
     far_weights = far_weights / far_counts.clamp_min(1)
     expanded = local_weights + far_weights.gather(2, scatter_ids).masked_fill(~far_keep, 0)
-    output = torch.bmm(expanded, mapped_v)
+    output = _value_mix(expanded, mapped_v)
 
     local_components = local_keep.sum()
     far_components = far_nonempty.sum()
@@ -1161,7 +1189,7 @@ def _random_projection_reference(
         raise ValueError("routing must be G-a/query_head or G-b/kv_group")
     generator = torch.Generator(device="cpu").manual_seed(seed)
     projection_logits = torch.randn((x.k.shape[0], r, lk), generator=generator, dtype=torch.float32)
-    projection_logits = projection_logits.to(device=x.k.device, dtype=x.k.dtype)
+    projection_logits = projection_logits.to(device=x.k.device)
     projection_keep = x.valid[:, None, :].expand_as(projection_logits)
     projection = _masked_softmax(projection_logits, projection_keep)
     if offset:
@@ -1174,13 +1202,13 @@ def _random_projection_reference(
             projection / denominator.clamp_min(torch.finfo(projection.dtype).tiny),
             projection,
         )
-    projected_k = projection @ x.k
-    projected_v = projection @ x.v
+    projected_k = _value_mix(projection, x.k)
+    projected_v = _value_mix(projection, x.v)
     pk = projected_k.index_select(0, x.head_map)
     pv = projected_v.index_select(0, x.head_map)
-    logits = x.q @ pk.transpose(-1, -2) / sqrt(d)
+    logits = _scaled_attention_scores(x.q, pk)
     weights_r = torch.softmax(logits, dim=-1)
-    output = weights_r @ pv
+    output = _value_mix(weights_r, pv)
     weights = weights_r @ projection.index_select(0, x.head_map)
     interactions = hq * lq * r
     preprocessing = 4 * x.k.shape[0] * r * lk * d + 5 * int(projection_keep.sum().item())
@@ -1280,7 +1308,7 @@ def uniform_null(
     valid = x.valid.index_select(0, x.head_map)[:, None, :].expand(hq, lq, -1)
     counts = valid.sum(-1, keepdim=True)
     weights = torch.where(counts > 0, valid.to(x.q.dtype) / counts.clamp_min(1), torch.zeros_like(valid, dtype=x.q.dtype))
-    output = weights @ x.v.index_select(0, x.head_map)
+    output = _value_mix(weights, x.v.index_select(0, x.head_map))
     edges = int(valid.sum().item())
     flops = FlopCount(av=2 * d * edges, preprocessing=edges)
     return _finish(x, output, weights, flops, method="uniform_null")
@@ -1321,7 +1349,7 @@ def mean_pattern_null(
     denom = base.sum(-1, keepdim=True)
     base = torch.where(denom > 0, base / denom.clamp_min(torch.finfo(base.dtype).tiny), torch.zeros_like(base))
     weights = base.expand(-1, x.q.shape[1], -1)
-    output = weights @ x.v.index_select(0, x.head_map)
+    output = _value_mix(weights, x.v.index_select(0, x.head_map))
     av = 2 * x.q.shape[-1] * int((weights != 0).sum().item())
     flops = base_flops + FlopCount(av=av, preprocessing=preprocessing)
     return _finish(x, output, weights, flops, method="mean_pattern_null")
@@ -1347,7 +1375,7 @@ def position_shuffle_null(
         valid_idx = torch.nonzero(x.valid[kvh], as_tuple=False).flatten()
         perm = torch.randperm(valid_idx.numel(), generator=generator).to(x.q.device)
         shuffled[qh, :, valid_idx] = weights[qh, :, valid_idx[perm]]
-    output = shuffled @ x.v.index_select(0, x.head_map)
+    output = _value_mix(shuffled, x.v.index_select(0, x.head_map))
     base = attention_flops(_dense_interactions(x), x.q.shape[-1])
     flops = base + FlopCount(selection=int(x.valid.sum().item()))
     return _finish(x, output, shuffled, flops, method="position_shuffle_null", seed=seed)

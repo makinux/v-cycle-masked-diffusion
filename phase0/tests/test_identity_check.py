@@ -17,6 +17,7 @@ from phase0.scripts.w1_identity_check import (
     run_identity_check,
 )
 from phase0.src.adapters import BaseModelAdapter
+from phase0.src.hooks import NoOpAttentionHook
 
 
 class _ToyAttentionBlock(nn.Module):
@@ -80,6 +81,19 @@ class _ToyAdapter(BaseModelAdapter):
         torch.manual_seed(123)
         self._model = _ToySDPAModel().eval()
         self._register_runtime_pre_hook()
+        self.forward_hook_types: list[type[object] | None] = []
+
+    def forward_logits(
+        self,
+        ids: torch.Tensor,
+        attention_mask: torch.Tensor | None = None,
+        *,
+        step: int | None = None,
+    ) -> torch.Tensor:
+        self.forward_hook_types.append(
+            None if self._hook is None else type(self._hook)
+        )
+        return super().forward_logits(ids, attention_mask=attention_mask, step=step)
 
 
 def test_full_degenerate_condition_generation_uses_protocol_endpoints() -> None:
@@ -151,6 +165,9 @@ def test_toy_sdpa_model_passes_every_full_degenerate_forward() -> None:
     assert all(result.status == "PASS" for result in results)
     assert all(result.metrics is not None for result in results)
     assert all(result.metrics.top1_agreement == 1.0 for result in results if result.metrics)
+    assert adapter.forward_hook_types[: len(states)] == [
+        NoOpAttentionHook
+    ] * len(states)
     assert getattr(adapter, "_hook", None) is None
 
 

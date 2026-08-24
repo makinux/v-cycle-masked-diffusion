@@ -23,6 +23,7 @@ from phase0.scripts.w1_dryrun import (
     run_dryrun,
 )
 from phase0.src.adapters import BaseModelAdapter
+from phase0.src.hooks import NoOpAttentionHook
 from phase0.src.schedulers import LLaDAScheduler
 
 
@@ -85,6 +86,19 @@ class _ToyAdapter(BaseModelAdapter):
         torch.manual_seed(17)
         self._model = _ToyLogitsModel().eval()
         self._register_runtime_pre_hook()
+        self.forward_hook_types: list[type[object] | None] = []
+
+    def forward_logits(
+        self,
+        ids: torch.Tensor,
+        attention_mask: torch.Tensor | None = None,
+        *,
+        step: int | None = None,
+    ) -> torch.Tensor:
+        self.forward_hook_types.append(
+            None if self._hook is None else type(self._hook)
+        )
+        return super().forward_logits(ids, attention_mask=attention_mask, step=step)
 
     def scheduler(self) -> LLaDAScheduler:
         return LLaDAScheduler(self, mask_token_id=self.mask_token_id)
@@ -232,3 +246,4 @@ def test_toy_adapter_runs_measurement_metrics_profile_rollout_and_projection() -
     assert report["unit_costs_seconds"]["rollout_per_step"]["mean_seconds"] >= 0
     assert report["projection"]["base"]["total_gpu_days"] >= 0
     assert report["input"]["source"] == "random_ids"
+    assert adapter.forward_hook_types[0] is NoOpAttentionHook

@@ -1,9 +1,11 @@
 """Protocol-v1.4 W1 bf16 real-model identity acceptance check.
 
-The teacher forward is run without an attention hook on deterministic S-fwd
-states at t=0.75.  Every hooked condition is a mathematically dense endpoint;
-the check deliberately still executes the approximator implementation rather
-than substituting the already-computed dense attention output.
+The teacher forward is run through :class:`NoOpAttentionHook` on deterministic
+S-fwd states at t=0.75.  Teacher and candidate forwards therefore share the
+same materialized-SDPA numerical path on every model.  Every candidate is a
+mathematically dense endpoint; the check deliberately still executes the
+approximator implementation rather than substituting the already-computed
+dense attention output.
 
 Examples (from the repository root on dev187)::
 
@@ -244,14 +246,14 @@ def run_identity_check(
     tolerance: float = W1_LOGITS_ATOL,
     progress: Callable[[str], None] | None = None,
 ) -> tuple[ConditionResult, ...]:
-    """Run teacher and hooked forwards, retaining only cached teacher logits."""
+    """Run no-op teacher and candidate forwards on one numerical SDPA path."""
 
     if not states or not (
         len(states) == len(attention_masks) == len(token_masks)
     ):
         raise ValueError("states, attention_masks, and token_masks need equal nonzero lengths")
     if getattr(adapter, "_hook", None) is not None:
-        raise RuntimeError("teacher forward requires an adapter with no installed hook")
+        raise RuntimeError("identity check requires an adapter with no installed hook")
     if conditions is None:
         conditions = build_full_degenerate_conditions(states[0].shape[-1])
     if not conditions:
@@ -259,14 +261,18 @@ def run_identity_check(
 
     device = torch.device(adapter.device)
     teacher_logits: list[Tensor] = []
-    for document, (state, attention_mask) in enumerate(
-        zip(states, attention_masks, strict=True), start=1
-    ):
-        if progress is not None:
-            progress(f"teacher forward {document}/{len(states)}")
-        logits = adapter.forward_logits(state, attention_mask=attention_mask)
-        _synchronize(device)
-        teacher_logits.append(logits.detach())
+    teacher_handle = adapter.install(adapter.model, NoOpAttentionHook())
+    try:
+        for document, (state, attention_mask) in enumerate(
+            zip(states, attention_masks, strict=True), start=1
+        ):
+            if progress is not None:
+                progress(f"no-op teacher forward {document}/{len(states)}")
+            logits = adapter.forward_logits(state, attention_mask=attention_mask)
+            _synchronize(device)
+            teacher_logits.append(logits.detach())
+    finally:
+        adapter.remove(teacher_handle)
 
     results: list[ConditionResult] = []
     for condition_index, condition in enumerate(conditions, start=1):

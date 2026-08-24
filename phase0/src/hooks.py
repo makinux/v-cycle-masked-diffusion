@@ -244,7 +244,12 @@ class NoOpAttentionHook(AttentionReplacementHook):
 
 
 class FunctionalAttentionHook(AttentionReplacementHook):
-    """Small adapter from a pure approximator function to the hook contract."""
+    """Small adapter from a pure approximator function to the hook contract.
+
+    Approximators must return the AV result in the value dtype.  In particular,
+    this adapter does not repair a fp32 AV result with a late cast: doing so
+    would reintroduce the bf16 rounding mismatch with materialized SDPA.
+    """
 
     def __init__(
         self,
@@ -265,7 +270,15 @@ class FunctionalAttentionHook(AttentionReplacementHook):
             "key_valid_mask": attention_inputs.get("key_valid_mask"),
             "token_masked": attention_inputs.get("token_masked"),
         }
-        return self.approximator(**required, **kwargs, **self.approximator_kwargs).output
+        result = self.approximator(
+            **required, **kwargs, **self.approximator_kwargs
+        ).output
+        value = required["v"]
+        if not isinstance(value, Tensor) or result.dtype != value.dtype:
+            raise ValueError(
+                "functional replacement must compute AV in the value dtype"
+            )
+        return result
 
     def apply_batched(
         self,
@@ -308,6 +321,10 @@ class FunctionalAttentionHook(AttentionReplacementHook):
             ).output
             if result.shape != dense_output[batch_index].shape:
                 raise ValueError("functional replacement output must match [Hq,L,D]")
+            if result.dtype != v.dtype:
+                raise ValueError(
+                    "functional replacement must compute AV in the value dtype"
+                )
             outputs.append(result)
         replacement = outputs[0].unsqueeze(0) if batch == 1 else torch.stack(outputs)
         if self.heads is None and self.mask_ratio_band == (0.0, 1.0):

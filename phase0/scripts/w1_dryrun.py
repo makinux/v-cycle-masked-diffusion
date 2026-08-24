@@ -31,10 +31,15 @@ from torch import Tensor
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from phase0.src.approximators import APPROXIMATORS, AttentionResult
+from phase0.src.approximators import APPROXIMATORS
 from phase0.src.data import verify_manifest
 from phase0.src.flops import MatchSolution, solve_i_match
-from phase0.src.hooks import AttentionReplacementHook, FunctionalAttentionHook, HookContext
+from phase0.src.hooks import (
+    AttentionReplacementHook,
+    FunctionalAttentionHook,
+    HookContext,
+    NoOpAttentionHook,
+)
 from phase0.src.metrics import (
     logits_metric_suite_torch,
     summarize_logits_metric_suite_torch,
@@ -92,8 +97,9 @@ TIER_D_MEMBERS = (
 ASSUMPTIONS = (
     "The measured model's unit prices proxy both models in the standalone per-model report; "
     "run both commands and compare reports before scheduling the final grid.",
-    "Teacher logits are cached once per model x mask-rate x state x sequence cell and reused "
-    "across members, budgets, and replacement modes.",
+    "Teacher logits are produced through a no-op attention hook, cached once per model x "
+    "mask-rate x state x sequence cell, and reused across members, budgets, and replacement "
+    "modes; both sides therefore use the same materialized-SDPA numerical path.",
     "A layer-band mode adds 1.3 all-layer-forward equivalents to the primary all-layer mode "
     "(combined replacement-mode weight 2.3).",
     "Metrics are evaluated for every hooked-forward equivalent; full-vocabulary reductions "
@@ -283,28 +289,9 @@ def i_match_configuration(member: str, seq_len: int, rho: float = I_MATCH_RHO) -
     return solution, kwargs
 
 
-def _nystrom_bf16_safe(function: Callable[..., AttentionResult]) -> Callable[..., AttentionResult]:
-    """Run the pinv path in fp32 when the model supplies bf16 Q/K/V."""
-
-    def wrapped(*, q: Tensor, k: Tensor, v: Tensor, **kwargs: Any) -> AttentionResult:
-        if q.dtype != torch.bfloat16:
-            return function(q=q, k=k, v=v, **kwargs)
-        result = function(q=q.float(), k=k.float(), v=v.float(), **kwargs)
-        return AttentionResult(
-            output=result.output.to(q.dtype),
-            flops=result.flops,
-            weights=result.weights,
-            metadata=result.metadata,
-        )
-
-    return wrapped
-
-
 def make_functional_hook(member: str, seq_len: int) -> tuple[FunctionalAttentionHook, MatchSolution, dict[str, Any]]:
     solution, kwargs = i_match_configuration(member, seq_len)
     approximator = APPROXIMATORS[member]
-    if member == "nystrom":
-        approximator = _nystrom_bf16_safe(approximator)
     hook = FunctionalAttentionHook(approximator, approximator_kwargs=kwargs)
     return hook, solution, kwargs
 
@@ -906,16 +893,20 @@ def run_dryrun(
     ]
 
     emit = progress or (lambda _message: None)
-    emit("teacher forward")
-    teacher_timing, teacher_logits = benchmark_document_rounds(
-        lambda index: adapter.forward_logits(
-            states[index], attention_mask=forward_attention_masks[index]
-        ),
-        docs=config.docs,
-        device=device,
-        warmups=config.warmups,
-        repeats=config.repeats,
-    )
+    emit("no-op teacher forward")
+    teacher_handle = adapter.install(adapter.model, NoOpAttentionHook())
+    try:
+        teacher_timing, teacher_logits = benchmark_document_rounds(
+            lambda index: adapter.forward_logits(
+                states[index], attention_mask=forward_attention_masks[index]
+            ),
+            docs=config.docs,
+            device=device,
+            warmups=config.warmups,
+            repeats=config.repeats,
+        )
+    finally:
+        adapter.remove(teacher_handle)
 
     hooked_timings: dict[str, TimingResult] = {}
     i_match: dict[str, Any] = {}
