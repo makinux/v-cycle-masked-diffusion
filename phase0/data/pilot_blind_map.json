@@ -1,0 +1,17 @@
+{
+  "assignment": {
+    "arm_A": {
+      "family": "sparse",
+      "member": "ba_att"
+    },
+    "arm_B": {
+      "family": "pool",
+      "member": "mean_pool_mc"
+    }
+  },
+  "blind_seed": 6102099,
+  "created_at_utc": "2026-08-24T00:32:22.366139+00:00",
+  "purpose": "W2 pilot arm correspondence; do not open during analysis",
+  "schema_version": 1,
+  "sealed": true
+}
