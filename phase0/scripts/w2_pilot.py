@@ -113,10 +113,11 @@ def load_tuning_prompts(
     trajectories: int,
     gen_length: int,
     data_dir: Path = Path("phase0/data"),
+    seq_len: int | None = None,
 ) -> tuple[list[tuple[str, Tensor]], dict[str, Any]]:
     """Load verified tuning documents and tokenize deterministic prefixes."""
 
-    target_length = PRIMARY_SEQUENCE_LENGTH[model_name]
+    target_length = seq_len or PRIMARY_SEQUENCE_LENGTH[model_name]
     prompt_length = target_length - gen_length
     if prompt_length <= 0:
         raise ValueError(
@@ -282,6 +283,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--gen-length", type=int, default=256)
     parser.add_argument("--steps", type=int, default=64)
     parser.add_argument(
+        "--seq-len",
+        type=int,
+        default=None,
+        help="総長の上書き(既定: LLaDA 4096 / Dream 2048)。パイロットの分散推定では"
+        " 実行コスト削減のため 2048 への短縮を許容(DEVIATIONS 記録対象)",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=None,
@@ -309,6 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         model_name=args.model,
         trajectories=args.trajectories,
         gen_length=args.gen_length,
+        seq_len=args.seq_len,
     )
     started_at = datetime.now(timezone.utc)
     rows, elapsed = run_pilot(
@@ -327,6 +336,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "states_per_traj": args.states_per_traj,
         "gen_length": args.gen_length,
         "steps": args.steps,
+        "seq_len": args.seq_len,
     }
     report = build_report(
         model_name=args.model,

@@ -47,3 +47,10 @@ or use pilot location estimates.
 
 The machine-readable forms of these entries are emitted in the pilot JSON
 `ASSUMPTIONS`/`CONVENTIONS` and in `neval_report.json`.
+11. **Pilot cost reduction (2026-08-24).** The first pilot launch measured
+    ~919 s per LLaDA trajectory (L=4096 x 64 steps dominated by materialized
+    SDPA), projecting a >13 h service outage. For the variance-estimation
+    purpose of W2 only, the pilot runs with `--seq-len 2048` (both models),
+    `--steps 48`, `--states-per-traj 6`. Frozen SESOI values, estimand
+    definitions, and the eval-phase primary lengths (LLaDA 4096) are unchanged;
+    the A1-recorded n_eval derives from variance at these pilot settings.
