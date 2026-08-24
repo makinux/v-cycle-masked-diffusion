@@ -1,0 +1,422 @@
+{
+  "blind_publication_audit": {
+    "arm_reversal_invariant": true,
+    "not_released": [
+      "signed location estimates",
+      "signed covariance or signed correlations",
+      "document-level proxy values",
+      "mapping direction labels"
+    ],
+    "released_statistics": [
+      "document-level SD (ddof=1)",
+      "document-bootstrap interval of SD",
+      "nonnegative coefficient multiples of SD"
+    ]
+  },
+  "coefficient_sensitivity": [
+    {
+      "margin_coefficient": 0.1,
+      "models": {
+        "dream": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.3741653961435981
+          },
+          "E2": {
+            "margin": 0.11517791368679348,
+            "sesoi": 0.4607116547471739
+          },
+          "E3": {
+            "margin": 0.019152059005273378,
+            "sesoi": 0.07660823602109351
+          },
+          "E4": {
+            "decision_boundary": -0.008197823008377951,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.008197823008377951
+          }
+        },
+        "llada": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.10743824886836471
+          },
+          "E2": {
+            "margin": 0.02392748278226295,
+            "sesoi": 0.0957099311290518
+          },
+          "E3": {
+            "margin": 0.0042464081440454,
+            "sesoi": 0.0169856325761816
+          },
+          "E4": {
+            "decision_boundary": -0.06851640561290899,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.06851640561290899
+          }
+        }
+      },
+      "sesoi_coefficient": 0.4
+    },
+    {
+      "margin_coefficient": 0.1,
+      "models": {
+        "dream": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.5612480942153971
+          },
+          "E2": {
+            "margin": 0.11517791368679348,
+            "sesoi": 0.6910674821207607
+          },
+          "E3": {
+            "margin": 0.019152059005273378,
+            "sesoi": 0.11491235403164024
+          },
+          "E4": {
+            "decision_boundary": -0.008197823008377951,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.008197823008377951
+          }
+        },
+        "llada": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.16115737330254706
+          },
+          "E2": {
+            "margin": 0.02392748278226295,
+            "sesoi": 0.14356489669357766
+          },
+          "E3": {
+            "margin": 0.0042464081440454,
+            "sesoi": 0.0254784488642724
+          },
+          "E4": {
+            "decision_boundary": -0.06851640561290899,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.06851640561290899
+          }
+        }
+      },
+      "sesoi_coefficient": 0.6
+    },
+    {
+      "margin_coefficient": 0.2,
+      "models": {
+        "dream": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.3741653961435981
+          },
+          "E2": {
+            "margin": 0.23035582737358695,
+            "sesoi": 0.4607116547471739
+          },
+          "E3": {
+            "margin": 0.038304118010546756,
+            "sesoi": 0.07660823602109351
+          },
+          "E4": {
+            "decision_boundary": -0.008197823008377951,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.008197823008377951
+          }
+        },
+        "llada": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.10743824886836471
+          },
+          "E2": {
+            "margin": 0.0478549655645259,
+            "sesoi": 0.0957099311290518
+          },
+          "E3": {
+            "margin": 0.0084928162880908,
+            "sesoi": 0.0169856325761816
+          },
+          "E4": {
+            "decision_boundary": -0.06851640561290899,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.06851640561290899
+          }
+        }
+      },
+      "sesoi_coefficient": 0.4
+    },
+    {
+      "margin_coefficient": 0.2,
+      "models": {
+        "dream": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.5612480942153971
+          },
+          "E2": {
+            "margin": 0.23035582737358695,
+            "sesoi": 0.6910674821207607
+          },
+          "E3": {
+            "margin": 0.038304118010546756,
+            "sesoi": 0.11491235403164024
+          },
+          "E4": {
+            "decision_boundary": -0.008197823008377951,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.008197823008377951
+          }
+        },
+        "llada": {
+          "E1-P": {
+            "margin": 0.0,
+            "sesoi": 0.16115737330254706
+          },
+          "E2": {
+            "margin": 0.0478549655645259,
+            "sesoi": 0.14356489669357766
+          },
+          "E3": {
+            "margin": 0.0084928162880908,
+            "sesoi": 0.0254784488642724
+          },
+          "E4": {
+            "decision_boundary": -0.06851640561290899,
+            "design_truth": 0.0,
+            "noninferiority_width": 0.06851640561290899
+          }
+        }
+      },
+      "sesoi_coefficient": 0.6
+    }
+  ],
+  "execution": {
+    "device": "cpu",
+    "git_commit": "e6d754c11096e6aca850761677d47c37a268cd6d",
+    "git_dirty": true,
+    "numpy": "2.4.6",
+    "python": "3.14.5",
+    "script_sha256": "05d7a966b6aefc999992ad10e719d10c2b1d0d8171e6df4a670cf64d0fd9bfee",
+    "seed": 6102251,
+    "seed_schedule": "llada=seed; dream=seed+10007"
+  },
+  "frozen_constants": {
+    "e4_design_truth": 0.0,
+    "e4_noninferiority_coefficient": 0.3,
+    "margin_coefficient_E2_E3": 0.15,
+    "margin_sensitivity": [
+      0.1,
+      0.2
+    ],
+    "sd_bootstrap_interval": "two-sided 95% percentile",
+    "sd_bootstrap_resamples": 2000,
+    "sd_ddof": 1,
+    "sesoi_coefficient_E1_P_E2_E3": 0.5,
+    "sesoi_sensitivity": [
+      0.4,
+      0.6
+    ]
+  },
+  "generated_at_utc": "2026-08-24T06:25:30.889850+00:00",
+  "input": {
+    "dream": {
+      "path": "phase0\\data\\pilot_dream.json",
+      "sha256": "c37d0463621adc91c48ec7a98025c6d3b8a28a3ed4501a99abbb59b2f19491af"
+    },
+    "llada": {
+      "path": "phase0\\data\\pilot_llada.json",
+      "sha256": "943cc04316f61ee09b5f211dde534626c6eda9592a22ccfe7b550257f45f58d2"
+    }
+  },
+  "models": {
+    "dream": {
+      "documents_successful": 32,
+      "documents_total": 32,
+      "estimands": {
+        "E1-P": {
+          "decision_boundary": 0.0,
+          "interpretation": "superiority: one-sided CI lower bound > 0",
+          "margin": 0.0,
+          "margin_bootstrap_95": {
+            "lower_95": 0.0,
+            "upper_95": 0.0
+          },
+          "margin_coefficient": 0.0,
+          "sd_bootstrap_95": {
+            "lower_95": 0.5735838162348208,
+            "upper_95": 1.2770700891029823,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.9354134903589952,
+          "sesoi": 0.4677067451794976,
+          "sesoi_bootstrap_95": {
+            "lower_95": 0.2867919081174104,
+            "upper_95": 0.6385350445514911
+          },
+          "sesoi_coefficient": 0.5
+        },
+        "E2": {
+          "decision_boundary": 0.1727668705301902,
+          "interpretation": "one-sided CI lower bound > 0.15 * SD_hat",
+          "margin": 0.1727668705301902,
+          "margin_bootstrap_95": {
+            "lower_95": 0.13283474276675927,
+            "upper_95": 0.20264595439026267
+          },
+          "margin_coefficient": 0.15,
+          "sd_bootstrap_95": {
+            "lower_95": 0.8855649517783952,
+            "upper_95": 1.350973029268418,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 1.1517791368679346,
+          "sesoi": 0.5758895684339673,
+          "sesoi_bootstrap_95": {
+            "lower_95": 0.4427824758891976,
+            "upper_95": 0.675486514634209
+          },
+          "sesoi_coefficient": 0.5
+        },
+        "E3": {
+          "decision_boundary": 0.02872808850791006,
+          "interpretation": "one-sided CI lower bound > 0.15 * SD_hat",
+          "margin": 0.02872808850791006,
+          "margin_bootstrap_95": {
+            "lower_95": 0.022228760880891936,
+            "upper_95": 0.033657674094622385
+          },
+          "margin_coefficient": 0.15,
+          "sd_bootstrap_95": {
+            "lower_95": 0.14819173920594625,
+            "upper_95": 0.22438449396414922,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.19152059005273375,
+          "sesoi": 0.09576029502636688,
+          "sesoi_bootstrap_95": {
+            "lower_95": 0.07409586960297312,
+            "upper_95": 0.11219224698207461
+          },
+          "sesoi_coefficient": 0.5
+        },
+        "E4": {
+          "decision_boundary": -0.008197823008377951,
+          "design_truth": 0.0,
+          "interpretation": "one-sided CI lower bound > -0.30 * SD_hat",
+          "noninferiority_coefficient": 0.3,
+          "noninferiority_width": 0.008197823008377951,
+          "noninferiority_width_bootstrap_95": {
+            "lower_95": 0.0,
+            "upper_95": 0.012296734512566928
+          },
+          "sd_bootstrap_95": {
+            "lower_95": 0.0,
+            "upper_95": 0.04098911504188976,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.027326076694593172
+        }
+      }
+    },
+    "llada": {
+      "documents_successful": 32,
+      "documents_total": 32,
+      "estimands": {
+        "E1-P": {
+          "decision_boundary": 0.0,
+          "interpretation": "superiority: one-sided CI lower bound > 0",
+          "margin": 0.0,
+          "margin_bootstrap_95": {
+            "lower_95": 0.0,
+            "upper_95": 0.0
+          },
+          "margin_coefficient": 0.0,
+          "sd_bootstrap_95": {
+            "lower_95": 0.2100814160851821,
+            "upper_95": 0.3156048129425523,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.26859562217091176,
+          "sesoi": 0.13429781108545588,
+          "sesoi_bootstrap_95": {
+            "lower_95": 0.10504070804259105,
+            "upper_95": 0.15780240647127616
+          },
+          "sesoi_coefficient": 0.5
+        },
+        "E2": {
+          "decision_boundary": 0.035891224173394416,
+          "interpretation": "one-sided CI lower bound > 0.15 * SD_hat",
+          "margin": 0.035891224173394416,
+          "margin_bootstrap_95": {
+            "lower_95": 0.025983127373056487,
+            "upper_95": 0.04386153546043516
+          },
+          "margin_coefficient": 0.15,
+          "sd_bootstrap_95": {
+            "lower_95": 0.17322084915370992,
+            "upper_95": 0.2924102364029011,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.23927482782262946,
+          "sesoi": 0.11963741391131473,
+          "sesoi_bootstrap_95": {
+            "lower_95": 0.08661042457685496,
+            "upper_95": 0.14620511820145055
+          },
+          "sesoi_coefficient": 0.5
+        },
+        "E3": {
+          "decision_boundary": 0.0063696122160681,
+          "interpretation": "one-sided CI lower bound > 0.15 * SD_hat",
+          "margin": 0.0063696122160681,
+          "margin_bootstrap_95": {
+            "lower_95": 0.004228508314522817,
+            "upper_95": 0.008133130185806966
+          },
+          "margin_coefficient": 0.15,
+          "sd_bootstrap_95": {
+            "lower_95": 0.028190055430152114,
+            "upper_95": 0.05422086790537978,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.042464081440454,
+          "sesoi": 0.021232040720227,
+          "sesoi_bootstrap_95": {
+            "lower_95": 0.014095027715076057,
+            "upper_95": 0.02711043395268989
+          },
+          "sesoi_coefficient": 0.5
+        },
+        "E4": {
+          "decision_boundary": -0.06851640561290899,
+          "design_truth": 0.0,
+          "interpretation": "one-sided CI lower bound > -0.30 * SD_hat",
+          "noninferiority_coefficient": 0.3,
+          "noninferiority_width": 0.06851640561290899,
+          "noninferiority_width_bootstrap_95": {
+            "lower_95": 0.0525346954768564,
+            "upper_95": 0.08108898675962331
+          },
+          "sd_bootstrap_95": {
+            "lower_95": 0.17511565158952133,
+            "upper_95": 0.2702966225320777,
+            "valid_resamples": 2000
+          },
+          "sd_ddof": 1,
+          "sd_hat": 0.22838801870969663
+        }
+      }
+    }
+  },
+  "protocol": "phase0-prereg-A0R A1 margin numeric table",
+  "schema_version": 1
+}
