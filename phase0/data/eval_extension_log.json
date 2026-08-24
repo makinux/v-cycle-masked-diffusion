@@ -1,0 +1,1212 @@
+{
+  "allocation_rule": {
+    "eligibility_margin": 1.02,
+    "eligible_length": "min(LLaDA tokenizer length, Qwen2.5 proxy tokenizer length)",
+    "order": "document ID lexicographic order",
+    "remove_selected_before_next_step": true,
+    "scope": "corpus documents absent from every manifest",
+    "steps": [
+      {
+        "manifest": "manifest_L4096.json",
+        "minimum_eligible_length": 4178,
+        "take": "up to the additions required to reach the target eval size"
+      },
+      {
+        "manifest": "manifest_L2048.json",
+        "minimum_eligible_length": 2089,
+        "take": "up to the additions required to reach the target eval size"
+      }
+    ],
+    "tuning_and_holdout_mutation": "forbidden"
+  },
+  "created_at_utc": "2026-08-24T04:41:37.508215+00:00",
+  "manifests": {
+    "manifest_L2048.json": {
+      "added_count": 24,
+      "added_documents": [
+        {
+          "content_sha256": "e4d534b6e8baaedf63f9351f53aac1482c0f2d75b8ed8c861ef5477af1b24acc",
+          "document_id": "fineweb_edu:sample-10BT:train:41054",
+          "eligible_length": 8910,
+          "token_lengths": {
+            "llada": 9123,
+            "qwen2_5_proxy": 8910
+          }
+        },
+        {
+          "content_sha256": "55c72723dafec2d706cf09fa834b97d2e051fe8938f5856626da8fed03730339",
+          "document_id": "fineweb_edu:sample-10BT:train:41388",
+          "eligible_length": 12049,
+          "token_lengths": {
+            "llada": 12263,
+            "qwen2_5_proxy": 12049
+          }
+        },
+        {
+          "content_sha256": "1382bb5cad304426d7a3432b31d93816350481ab69f24c18a7a60028466bc7df",
+          "document_id": "fineweb_edu:sample-10BT:train:41533",
+          "eligible_length": 14797,
+          "token_lengths": {
+            "llada": 14870,
+            "qwen2_5_proxy": 14797
+          }
+        },
+        {
+          "content_sha256": "5ec55bc43d6cfbf606952ef7ba73186ba395f6cdff59216d549ef3a6527dec9a",
+          "document_id": "fineweb_edu:sample-10BT:train:41560",
+          "eligible_length": 27125,
+          "token_lengths": {
+            "llada": 27779,
+            "qwen2_5_proxy": 27125
+          }
+        },
+        {
+          "content_sha256": "4a714dfa304650c99f95306957797812783f902102119a9e809fe5829931120e",
+          "document_id": "fineweb_edu:sample-10BT:train:41682",
+          "eligible_length": 17663,
+          "token_lengths": {
+            "llada": 17663,
+            "qwen2_5_proxy": 18186
+          }
+        },
+        {
+          "content_sha256": "394555395d0f873a070194a37f465a64babcdd004370fd5467c55bbd03367fe1",
+          "document_id": "fineweb_edu:sample-10BT:train:41703",
+          "eligible_length": 13544,
+          "token_lengths": {
+            "llada": 13635,
+            "qwen2_5_proxy": 13544
+          }
+        },
+        {
+          "content_sha256": "ee870a0a58ffd8b291ea66a0ea453d96da0f73ad66b6261d5fcb4025d46e5845",
+          "document_id": "fineweb_edu:sample-10BT:train:41719",
+          "eligible_length": 16662,
+          "token_lengths": {
+            "llada": 16689,
+            "qwen2_5_proxy": 16662
+          }
+        },
+        {
+          "content_sha256": "beefcd23bda9d49daf34c520dd6f699ac12f184da5687e6030851e0fa7a54378",
+          "document_id": "fineweb_edu:sample-10BT:train:41837",
+          "eligible_length": 10480,
+          "token_lengths": {
+            "llada": 10480,
+            "qwen2_5_proxy": 10488
+          }
+        },
+        {
+          "content_sha256": "6746767b110096ee4d1688269f6e10de62d9270f6298820e3d76bef5d8ad34fa",
+          "document_id": "fineweb_edu:sample-10BT:train:41887",
+          "eligible_length": 10089,
+          "token_lengths": {
+            "llada": 10266,
+            "qwen2_5_proxy": 10089
+          }
+        },
+        {
+          "content_sha256": "360d7cd4f548dcc8121f122b8549137b4c3ebe879db471e9724a5ccfa37c363e",
+          "document_id": "fineweb_edu:sample-10BT:train:41897",
+          "eligible_length": 37359,
+          "token_lengths": {
+            "llada": 38370,
+            "qwen2_5_proxy": 37359
+          }
+        },
+        {
+          "content_sha256": "a648994cb9d349030d91fe4307c8c7f326179fb80804f94f2b8921be74ed741b",
+          "document_id": "fineweb_edu:sample-10BT:train:41920",
+          "eligible_length": 10887,
+          "token_lengths": {
+            "llada": 10887,
+            "qwen2_5_proxy": 11018
+          }
+        },
+        {
+          "content_sha256": "f0211e14359e8c067c9e48f567de176b504edf0092e6285d98f28430a54c1183",
+          "document_id": "fineweb_edu:sample-10BT:train:42106",
+          "eligible_length": 10434,
+          "token_lengths": {
+            "llada": 10494,
+            "qwen2_5_proxy": 10434
+          }
+        },
+        {
+          "content_sha256": "468110755e7c46bbb4efa67f13124cb56821449028fbc7e8e5ba8bef937d22c7",
+          "document_id": "fineweb_edu:sample-10BT:train:42364",
+          "eligible_length": 23208,
+          "token_lengths": {
+            "llada": 23219,
+            "qwen2_5_proxy": 23208
+          }
+        },
+        {
+          "content_sha256": "9342320e101a748ec64fb39dd8f5b91ef44dfb2ff7c4b2d36e2c4ee3e4e81155",
+          "document_id": "fineweb_edu:sample-10BT:train:42520",
+          "eligible_length": 11843,
+          "token_lengths": {
+            "llada": 11896,
+            "qwen2_5_proxy": 11843
+          }
+        },
+        {
+          "content_sha256": "51c6bda222defc6c6429b73faae2c43a1a58da63a99c211ebc7acd77b6c57d74",
+          "document_id": "fineweb_edu:sample-10BT:train:42526",
+          "eligible_length": 13553,
+          "token_lengths": {
+            "llada": 13553,
+            "qwen2_5_proxy": 13794
+          }
+        },
+        {
+          "content_sha256": "d40154c580fd97922967cb5436319f33b03b82e6566d09c5608df07b9db73957",
+          "document_id": "fineweb_edu:sample-10BT:train:42557",
+          "eligible_length": 11287,
+          "token_lengths": {
+            "llada": 11485,
+            "qwen2_5_proxy": 11287
+          }
+        },
+        {
+          "content_sha256": "25743a5df571f784847aca5816079851015c5b038c8084e20cfbbb5c3c0944ec",
+          "document_id": "fineweb_edu:sample-10BT:train:42590",
+          "eligible_length": 8881,
+          "token_lengths": {
+            "llada": 8881,
+            "qwen2_5_proxy": 9025
+          }
+        },
+        {
+          "content_sha256": "1f5ce9943bf30b178d4bfb28504cee27b72e34262c6c6b4e9827bb9280357da3",
+          "document_id": "fineweb_edu:sample-10BT:train:42639",
+          "eligible_length": 9421,
+          "token_lengths": {
+            "llada": 9498,
+            "qwen2_5_proxy": 9421
+          }
+        },
+        {
+          "content_sha256": "5652659b7ebb219e51ea69bb44a767d991e74b2afe708978d595ea0c8ba6ef16",
+          "document_id": "fineweb_edu:sample-10BT:train:42659",
+          "eligible_length": 10902,
+          "token_lengths": {
+            "llada": 10902,
+            "qwen2_5_proxy": 10977
+          }
+        },
+        {
+          "content_sha256": "3716cd94a775bb36f34f327bbc7a641aaf789906d952b2ae682fbea9c9bf912e",
+          "document_id": "fineweb_edu:sample-10BT:train:42875",
+          "eligible_length": 11843,
+          "token_lengths": {
+            "llada": 12021,
+            "qwen2_5_proxy": 11843
+          }
+        },
+        {
+          "content_sha256": "5cef00e78402974dd1ada290032df05a7853f824ba6aa3fd2822a14a174b8515",
+          "document_id": "fineweb_edu:sample-10BT:train:43095",
+          "eligible_length": 28534,
+          "token_lengths": {
+            "llada": 28633,
+            "qwen2_5_proxy": 28534
+          }
+        },
+        {
+          "content_sha256": "86eeb8327be74a037f98e4dd6acae8493938e75500f9b85aa7e2199de650aa1c",
+          "document_id": "fineweb_edu:sample-10BT:train:43122",
+          "eligible_length": 12528,
+          "token_lengths": {
+            "llada": 12580,
+            "qwen2_5_proxy": 12528
+          }
+        },
+        {
+          "content_sha256": "88646f51e1b97c5c81577ee995aaadb13002834fe5848ee7f621219e76c25f86",
+          "document_id": "fineweb_edu:sample-10BT:train:43558",
+          "eligible_length": 14576,
+          "token_lengths": {
+            "llada": 14822,
+            "qwen2_5_proxy": 14576
+          }
+        },
+        {
+          "content_sha256": "808fd103372ba92746dec135933940b839f7e98c6ceba73e35aeade10595f3df",
+          "document_id": "fineweb_edu:sample-10BT:train:43615",
+          "eligible_length": 8596,
+          "token_lengths": {
+            "llada": 8810,
+            "qwen2_5_proxy": 8596
+          }
+        }
+      ],
+      "eligibility_threshold": 2089,
+      "invariants": {
+        "added_document_sha256_match_content": true,
+        "all_existing_document_sha256_identical": true,
+        "holdout_document_sha256_identical": true,
+        "holdout_ids_byte_identical": true,
+        "holdout_split_sha256_identical": true,
+        "only_added_document_sha256_appended": true,
+        "tuning_document_sha256_identical": true,
+        "tuning_ids_byte_identical": true,
+        "tuning_split_sha256_identical": true,
+        "updated_manifest_signature_valid": true
+      },
+      "new_eval_count": 280,
+      "new_manifest": {
+        "file_sha256": "204686bb3188ac83a3b3f638e821670e8e9a26a5746cc2378b5d2b76a3e1c53d",
+        "signature_sha256": "3f3c179c231a41666c957b6c51c1ec7e385e8f2e4894ebcbfb206b78f199d5bd"
+      },
+      "old_eval_count": 256,
+      "old_manifest": {
+        "file_sha256": "d057e1bd665dd17926d957ff42ce67f9852ff91568139b0f39dbc991780d9966",
+        "signature_sha256": "1d720d7d3eea5b7740c2060a0afb993dedb757576ef19f8dfdf51d702ed65c61"
+      },
+      "requested_additions": 24,
+      "sequence_length": 2048,
+      "shortfall": 0,
+      "target_eval_count": 280
+    },
+    "manifest_L4096.json": {
+      "added_count": 24,
+      "added_documents": [
+        {
+          "content_sha256": "154039f03f1a6a8f2289769abfd2f767849c57461152c754eff1969022b235a1",
+          "document_id": "fineweb_edu:sample-10BT:train:19253",
+          "eligible_length": 5186,
+          "token_lengths": {
+            "llada": 5244,
+            "qwen2_5_proxy": 5186
+          }
+        },
+        {
+          "content_sha256": "590fb0be0aed8f5d9b301fe11c40887b54f31b49baa23e922f18c6fd47e510ca",
+          "document_id": "fineweb_edu:sample-10BT:train:19278",
+          "eligible_length": 4229,
+          "token_lengths": {
+            "llada": 4250,
+            "qwen2_5_proxy": 4229
+          }
+        },
+        {
+          "content_sha256": "babcfa66f90f72fc3bcac4170985db65706416a8ad2e42dd0bfb9ae63a541cc2",
+          "document_id": "fineweb_edu:sample-10BT:train:19311",
+          "eligible_length": 6339,
+          "token_lengths": {
+            "llada": 6383,
+            "qwen2_5_proxy": 6339
+          }
+        },
+        {
+          "content_sha256": "99fdcc89a33b09e3ff06c2506129188a0ed2a215c3d69c8857742634264eb8f6",
+          "document_id": "fineweb_edu:sample-10BT:train:19355",
+          "eligible_length": 7419,
+          "token_lengths": {
+            "llada": 7419,
+            "qwen2_5_proxy": 7468
+          }
+        },
+        {
+          "content_sha256": "1c7ef64f2a0188aa609c1089c2695e4d45cf6661a189a1f5f231c4316c69a730",
+          "document_id": "fineweb_edu:sample-10BT:train:19363",
+          "eligible_length": 5587,
+          "token_lengths": {
+            "llada": 5587,
+            "qwen2_5_proxy": 5619
+          }
+        },
+        {
+          "content_sha256": "c3d37588615606ce1998fb0520a7b0f36f524ee2ce7e8a8b54862056d321268e",
+          "document_id": "fineweb_edu:sample-10BT:train:19462",
+          "eligible_length": 4670,
+          "token_lengths": {
+            "llada": 4705,
+            "qwen2_5_proxy": 4670
+          }
+        },
+        {
+          "content_sha256": "c0dd6f8dd0dc9736f0db1ca394b21163ed8de79642ef06196b5b494196918827",
+          "document_id": "fineweb_edu:sample-10BT:train:19507",
+          "eligible_length": 5280,
+          "token_lengths": {
+            "llada": 5335,
+            "qwen2_5_proxy": 5280
+          }
+        },
+        {
+          "content_sha256": "9d052a87d988b2405e6a9755c3f79464d4cb3c14a71f01291599acfa00df63c8",
+          "document_id": "fineweb_edu:sample-10BT:train:19508",
+          "eligible_length": 4178,
+          "token_lengths": {
+            "llada": 4178,
+            "qwen2_5_proxy": 4179
+          }
+        },
+        {
+          "content_sha256": "dcf98fd0582284f7cfa34e5d1a23728f8e71a1729ab785619a25b58563661811",
+          "document_id": "fineweb_edu:sample-10BT:train:19571",
+          "eligible_length": 4895,
+          "token_lengths": {
+            "llada": 4929,
+            "qwen2_5_proxy": 4895
+          }
+        },
+        {
+          "content_sha256": "54849dde229ed69f928b999d911e9662b6a4218e4b96d41a06ece01bc9d85fa9",
+          "document_id": "fineweb_edu:sample-10BT:train:19659",
+          "eligible_length": 4852,
+          "token_lengths": {
+            "llada": 4852,
+            "qwen2_5_proxy": 4872
+          }
+        },
+        {
+          "content_sha256": "afc843f79fd57563c81021b57a2dc04329eb83270b51cad0200960f801646562",
+          "document_id": "fineweb_edu:sample-10BT:train:19679",
+          "eligible_length": 4727,
+          "token_lengths": {
+            "llada": 4823,
+            "qwen2_5_proxy": 4727
+          }
+        },
+        {
+          "content_sha256": "0178dc6484cf5a0eda1775038d1ec2e549eaca3bcb731b63968b719de066c2bd",
+          "document_id": "fineweb_edu:sample-10BT:train:19703",
+          "eligible_length": 6172,
+          "token_lengths": {
+            "llada": 6237,
+            "qwen2_5_proxy": 6172
+          }
+        },
+        {
+          "content_sha256": "774af6f69cb2bbae28ce630019871b0b7e7aebf7a7223a4b33f94cda47af5f03",
+          "document_id": "fineweb_edu:sample-10BT:train:19711",
+          "eligible_length": 5967,
+          "token_lengths": {
+            "llada": 5967,
+            "qwen2_5_proxy": 6001
+          }
+        },
+        {
+          "content_sha256": "9f0197c055297910a367f98731726ebb3d8a114feecc91b2a8f14074b4e9af3f",
+          "document_id": "fineweb_edu:sample-10BT:train:19815",
+          "eligible_length": 7384,
+          "token_lengths": {
+            "llada": 7394,
+            "qwen2_5_proxy": 7384
+          }
+        },
+        {
+          "content_sha256": "84e97de9d4ee84659d1f8c66c1f4aad0e173e5706ee98e88482b6f137a2b7f32",
+          "document_id": "fineweb_edu:sample-10BT:train:19821",
+          "eligible_length": 5016,
+          "token_lengths": {
+            "llada": 5033,
+            "qwen2_5_proxy": 5016
+          }
+        },
+        {
+          "content_sha256": "69e813fbb8948292ffbed4cf8dbc70eb71c2369925ebf5e2d8582caa6f9ec6f1",
+          "document_id": "fineweb_edu:sample-10BT:train:19836",
+          "eligible_length": 5349,
+          "token_lengths": {
+            "llada": 5401,
+            "qwen2_5_proxy": 5349
+          }
+        },
+        {
+          "content_sha256": "b6646f7cd2f06dfff593d3ea82d773ea054e4f038a5e34d97f3e17cd1d972af5",
+          "document_id": "fineweb_edu:sample-10BT:train:20021",
+          "eligible_length": 8180,
+          "token_lengths": {
+            "llada": 8309,
+            "qwen2_5_proxy": 8180
+          }
+        },
+        {
+          "content_sha256": "1286efb01ddbca931422f680dd3b5af33407795aea12bb64be8a36c4b5195ffc",
+          "document_id": "fineweb_edu:sample-10BT:train:20031",
+          "eligible_length": 4205,
+          "token_lengths": {
+            "llada": 4237,
+            "qwen2_5_proxy": 4205
+          }
+        },
+        {
+          "content_sha256": "132f3c076e151215b5cfb2d724ab5e67e4daec13dad6b27455d49e3d27e2b585",
+          "document_id": "fineweb_edu:sample-10BT:train:20051",
+          "eligible_length": 5957,
+          "token_lengths": {
+            "llada": 5991,
+            "qwen2_5_proxy": 5957
+          }
+        },
+        {
+          "content_sha256": "5c757f6dbd49bb273410c1b2305d45fd2bece3d34205d2699c2f479975988db1",
+          "document_id": "fineweb_edu:sample-10BT:train:20077",
+          "eligible_length": 6193,
+          "token_lengths": {
+            "llada": 6249,
+            "qwen2_5_proxy": 6193
+          }
+        },
+        {
+          "content_sha256": "e55a5f68af2cf81cf79a37a45fac5609f81d58dd2af1bd7f1b8dc1163c5cb17b",
+          "document_id": "fineweb_edu:sample-10BT:train:20090",
+          "eligible_length": 7722,
+          "token_lengths": {
+            "llada": 7765,
+            "qwen2_5_proxy": 7722
+          }
+        },
+        {
+          "content_sha256": "22d4436461e6138410539279f93b791369704eb685a538804090483a611ef71f",
+          "document_id": "fineweb_edu:sample-10BT:train:20144",
+          "eligible_length": 4443,
+          "token_lengths": {
+            "llada": 4491,
+            "qwen2_5_proxy": 4443
+          }
+        },
+        {
+          "content_sha256": "cfb03a1f159a12215c7a3e947b35bc7dbb8976621864a5483c02ab0ea01a4d70",
+          "document_id": "fineweb_edu:sample-10BT:train:20168",
+          "eligible_length": 4687,
+          "token_lengths": {
+            "llada": 4697,
+            "qwen2_5_proxy": 4687
+          }
+        },
+        {
+          "content_sha256": "48de2bde2d2c8a895f160c5a1e181f0f1789859b6b07f14af1be20060aa0e40b",
+          "document_id": "fineweb_edu:sample-10BT:train:20171",
+          "eligible_length": 4484,
+          "token_lengths": {
+            "llada": 4530,
+            "qwen2_5_proxy": 4484
+          }
+        }
+      ],
+      "eligibility_threshold": 4178,
+      "invariants": {
+        "added_document_sha256_match_content": true,
+        "all_existing_document_sha256_identical": true,
+        "holdout_document_sha256_identical": true,
+        "holdout_ids_byte_identical": true,
+        "holdout_split_sha256_identical": true,
+        "only_added_document_sha256_appended": true,
+        "tuning_document_sha256_identical": true,
+        "tuning_ids_byte_identical": true,
+        "tuning_split_sha256_identical": true,
+        "updated_manifest_signature_valid": true
+      },
+      "new_eval_count": 280,
+      "new_manifest": {
+        "file_sha256": "b5aaa283c1538b71a822129431c68641c75fc3876479f15ec87e695f954db5e2",
+        "signature_sha256": "f1f76b9e5a7fd6aaee00f9bac68a8ba0e61f2f4da45006a81c4f18f7efb06860"
+      },
+      "old_eval_count": 256,
+      "old_manifest": {
+        "file_sha256": "f0cec612b0f394a1fed46c9ec9c43ec61c5265c236bdfeab985cba2941f3d1cc",
+        "signature_sha256": "e391da7058ab9f1b1b7d07b74393e859e19950339a648704060c7fca035d7b14"
+      },
+      "requested_additions": 24,
+      "sequence_length": 4096,
+      "shortfall": 0,
+      "target_eval_count": 280
+    }
+  },
+  "measured_document_count": 84,
+  "operation": "extend_primary_eval_pool_to_280",
+  "schema_version": 1,
+  "tokenizers": {
+    "llada": {
+      "file_sha256": "ee1ef8e5f6d9493ac25480b7b7337ff5d2c1b946190afff18d12c86ca738ae00",
+      "repo": "GSAI-ML/LLaDA-8B-Base",
+      "url": "https://huggingface.co/GSAI-ML/LLaDA-8B-Base/resolve/main/tokenizer.json"
+    },
+    "qwen2_5_proxy": {
+      "file_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "note": "proxy for Dream-org/Dream-v0-Base-7B (inherits Qwen2.5 BPE; no tokenizer.json in Dream repo)",
+      "repo": "Qwen/Qwen2.5-7B",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-7B/resolve/main/tokenizer.json"
+    }
+  },
+  "unassigned_document_count": 84,
+  "unassigned_documents": [
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19253",
+      "eligible_length": 5186,
+      "token_lengths": {
+        "llada": 5244,
+        "qwen2_5_proxy": 5186
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19278",
+      "eligible_length": 4229,
+      "token_lengths": {
+        "llada": 4250,
+        "qwen2_5_proxy": 4229
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19311",
+      "eligible_length": 6339,
+      "token_lengths": {
+        "llada": 6383,
+        "qwen2_5_proxy": 6339
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19355",
+      "eligible_length": 7419,
+      "token_lengths": {
+        "llada": 7419,
+        "qwen2_5_proxy": 7468
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19363",
+      "eligible_length": 5587,
+      "token_lengths": {
+        "llada": 5587,
+        "qwen2_5_proxy": 5619
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19462",
+      "eligible_length": 4670,
+      "token_lengths": {
+        "llada": 4705,
+        "qwen2_5_proxy": 4670
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19507",
+      "eligible_length": 5280,
+      "token_lengths": {
+        "llada": 5335,
+        "qwen2_5_proxy": 5280
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19508",
+      "eligible_length": 4178,
+      "token_lengths": {
+        "llada": 4178,
+        "qwen2_5_proxy": 4179
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19571",
+      "eligible_length": 4895,
+      "token_lengths": {
+        "llada": 4929,
+        "qwen2_5_proxy": 4895
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19659",
+      "eligible_length": 4852,
+      "token_lengths": {
+        "llada": 4852,
+        "qwen2_5_proxy": 4872
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19679",
+      "eligible_length": 4727,
+      "token_lengths": {
+        "llada": 4823,
+        "qwen2_5_proxy": 4727
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19703",
+      "eligible_length": 6172,
+      "token_lengths": {
+        "llada": 6237,
+        "qwen2_5_proxy": 6172
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19711",
+      "eligible_length": 5967,
+      "token_lengths": {
+        "llada": 5967,
+        "qwen2_5_proxy": 6001
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19815",
+      "eligible_length": 7384,
+      "token_lengths": {
+        "llada": 7394,
+        "qwen2_5_proxy": 7384
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19821",
+      "eligible_length": 5016,
+      "token_lengths": {
+        "llada": 5033,
+        "qwen2_5_proxy": 5016
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:19836",
+      "eligible_length": 5349,
+      "token_lengths": {
+        "llada": 5401,
+        "qwen2_5_proxy": 5349
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20021",
+      "eligible_length": 8180,
+      "token_lengths": {
+        "llada": 8309,
+        "qwen2_5_proxy": 8180
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20031",
+      "eligible_length": 4205,
+      "token_lengths": {
+        "llada": 4237,
+        "qwen2_5_proxy": 4205
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20051",
+      "eligible_length": 5957,
+      "token_lengths": {
+        "llada": 5991,
+        "qwen2_5_proxy": 5957
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20077",
+      "eligible_length": 6193,
+      "token_lengths": {
+        "llada": 6249,
+        "qwen2_5_proxy": 6193
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20090",
+      "eligible_length": 7722,
+      "token_lengths": {
+        "llada": 7765,
+        "qwen2_5_proxy": 7722
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20144",
+      "eligible_length": 4443,
+      "token_lengths": {
+        "llada": 4491,
+        "qwen2_5_proxy": 4443
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20168",
+      "eligible_length": 4687,
+      "token_lengths": {
+        "llada": 4697,
+        "qwen2_5_proxy": 4687
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:20171",
+      "eligible_length": 4484,
+      "token_lengths": {
+        "llada": 4530,
+        "qwen2_5_proxy": 4484
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41054",
+      "eligible_length": 8910,
+      "token_lengths": {
+        "llada": 9123,
+        "qwen2_5_proxy": 8910
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41388",
+      "eligible_length": 12049,
+      "token_lengths": {
+        "llada": 12263,
+        "qwen2_5_proxy": 12049
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41533",
+      "eligible_length": 14797,
+      "token_lengths": {
+        "llada": 14870,
+        "qwen2_5_proxy": 14797
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41560",
+      "eligible_length": 27125,
+      "token_lengths": {
+        "llada": 27779,
+        "qwen2_5_proxy": 27125
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41682",
+      "eligible_length": 17663,
+      "token_lengths": {
+        "llada": 17663,
+        "qwen2_5_proxy": 18186
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41703",
+      "eligible_length": 13544,
+      "token_lengths": {
+        "llada": 13635,
+        "qwen2_5_proxy": 13544
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41719",
+      "eligible_length": 16662,
+      "token_lengths": {
+        "llada": 16689,
+        "qwen2_5_proxy": 16662
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41837",
+      "eligible_length": 10480,
+      "token_lengths": {
+        "llada": 10480,
+        "qwen2_5_proxy": 10488
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41887",
+      "eligible_length": 10089,
+      "token_lengths": {
+        "llada": 10266,
+        "qwen2_5_proxy": 10089
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41897",
+      "eligible_length": 37359,
+      "token_lengths": {
+        "llada": 38370,
+        "qwen2_5_proxy": 37359
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:41920",
+      "eligible_length": 10887,
+      "token_lengths": {
+        "llada": 10887,
+        "qwen2_5_proxy": 11018
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42106",
+      "eligible_length": 10434,
+      "token_lengths": {
+        "llada": 10494,
+        "qwen2_5_proxy": 10434
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42364",
+      "eligible_length": 23208,
+      "token_lengths": {
+        "llada": 23219,
+        "qwen2_5_proxy": 23208
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42520",
+      "eligible_length": 11843,
+      "token_lengths": {
+        "llada": 11896,
+        "qwen2_5_proxy": 11843
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42526",
+      "eligible_length": 13553,
+      "token_lengths": {
+        "llada": 13553,
+        "qwen2_5_proxy": 13794
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42557",
+      "eligible_length": 11287,
+      "token_lengths": {
+        "llada": 11485,
+        "qwen2_5_proxy": 11287
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42590",
+      "eligible_length": 8881,
+      "token_lengths": {
+        "llada": 8881,
+        "qwen2_5_proxy": 9025
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42639",
+      "eligible_length": 9421,
+      "token_lengths": {
+        "llada": 9498,
+        "qwen2_5_proxy": 9421
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42659",
+      "eligible_length": 10902,
+      "token_lengths": {
+        "llada": 10902,
+        "qwen2_5_proxy": 10977
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:42875",
+      "eligible_length": 11843,
+      "token_lengths": {
+        "llada": 12021,
+        "qwen2_5_proxy": 11843
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:43095",
+      "eligible_length": 28534,
+      "token_lengths": {
+        "llada": 28633,
+        "qwen2_5_proxy": 28534
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:43122",
+      "eligible_length": 12528,
+      "token_lengths": {
+        "llada": 12580,
+        "qwen2_5_proxy": 12528
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:43558",
+      "eligible_length": 14576,
+      "token_lengths": {
+        "llada": 14822,
+        "qwen2_5_proxy": 14576
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:43615",
+      "eligible_length": 8596,
+      "token_lengths": {
+        "llada": 8810,
+        "qwen2_5_proxy": 8596
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:700",
+      "eligible_length": 1634,
+      "token_lengths": {
+        "llada": 1634,
+        "qwen2_5_proxy": 1650
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:701",
+      "eligible_length": 1457,
+      "token_lengths": {
+        "llada": 1462,
+        "qwen2_5_proxy": 1457
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:706",
+      "eligible_length": 1339,
+      "token_lengths": {
+        "llada": 1339,
+        "qwen2_5_proxy": 1422
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7061",
+      "eligible_length": 2388,
+      "token_lengths": {
+        "llada": 2403,
+        "qwen2_5_proxy": 2388
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7072",
+      "eligible_length": 2381,
+      "token_lengths": {
+        "llada": 2390,
+        "qwen2_5_proxy": 2381
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7106",
+      "eligible_length": 2116,
+      "token_lengths": {
+        "llada": 2116,
+        "qwen2_5_proxy": 2127
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7108",
+      "eligible_length": 2200,
+      "token_lengths": {
+        "llada": 2234,
+        "qwen2_5_proxy": 2200
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7119",
+      "eligible_length": 2133,
+      "token_lengths": {
+        "llada": 2144,
+        "qwen2_5_proxy": 2133
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7120",
+      "eligible_length": 3020,
+      "token_lengths": {
+        "llada": 3020,
+        "qwen2_5_proxy": 3022
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:718",
+      "eligible_length": 1783,
+      "token_lengths": {
+        "llada": 1801,
+        "qwen2_5_proxy": 1783
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7217",
+      "eligible_length": 3295,
+      "token_lengths": {
+        "llada": 3327,
+        "qwen2_5_proxy": 3295
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7232",
+      "eligible_length": 2280,
+      "token_lengths": {
+        "llada": 2284,
+        "qwen2_5_proxy": 2280
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7235",
+      "eligible_length": 2148,
+      "token_lengths": {
+        "llada": 2235,
+        "qwen2_5_proxy": 2148
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7237",
+      "eligible_length": 2200,
+      "token_lengths": {
+        "llada": 2295,
+        "qwen2_5_proxy": 2200
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7239",
+      "eligible_length": 2897,
+      "token_lengths": {
+        "llada": 2931,
+        "qwen2_5_proxy": 2897
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:727",
+      "eligible_length": 1152,
+      "token_lengths": {
+        "llada": 1170,
+        "qwen2_5_proxy": 1152
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7294",
+      "eligible_length": 3087,
+      "token_lengths": {
+        "llada": 3108,
+        "qwen2_5_proxy": 3087
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7311",
+      "eligible_length": 2671,
+      "token_lengths": {
+        "llada": 2671,
+        "qwen2_5_proxy": 2771
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7325",
+      "eligible_length": 2311,
+      "token_lengths": {
+        "llada": 2356,
+        "qwen2_5_proxy": 2311
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7352",
+      "eligible_length": 3467,
+      "token_lengths": {
+        "llada": 3554,
+        "qwen2_5_proxy": 3467
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7368",
+      "eligible_length": 2122,
+      "token_lengths": {
+        "llada": 2150,
+        "qwen2_5_proxy": 2122
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7377",
+      "eligible_length": 2497,
+      "token_lengths": {
+        "llada": 2528,
+        "qwen2_5_proxy": 2497
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7391",
+      "eligible_length": 2361,
+      "token_lengths": {
+        "llada": 2390,
+        "qwen2_5_proxy": 2361
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7405",
+      "eligible_length": 2638,
+      "token_lengths": {
+        "llada": 2642,
+        "qwen2_5_proxy": 2638
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7424",
+      "eligible_length": 4073,
+      "token_lengths": {
+        "llada": 4101,
+        "qwen2_5_proxy": 4073
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7439",
+      "eligible_length": 2730,
+      "token_lengths": {
+        "llada": 2742,
+        "qwen2_5_proxy": 2730
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:744",
+      "eligible_length": 1052,
+      "token_lengths": {
+        "llada": 1077,
+        "qwen2_5_proxy": 1052
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7465",
+      "eligible_length": 2149,
+      "token_lengths": {
+        "llada": 2186,
+        "qwen2_5_proxy": 2149
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7484",
+      "eligible_length": 2878,
+      "token_lengths": {
+        "llada": 2895,
+        "qwen2_5_proxy": 2878
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:750",
+      "eligible_length": 1091,
+      "token_lengths": {
+        "llada": 1096,
+        "qwen2_5_proxy": 1091
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:7505",
+      "eligible_length": 2159,
+      "token_lengths": {
+        "llada": 2170,
+        "qwen2_5_proxy": 2159
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:752",
+      "eligible_length": 1147,
+      "token_lengths": {
+        "llada": 1169,
+        "qwen2_5_proxy": 1147
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:753",
+      "eligible_length": 1722,
+      "token_lengths": {
+        "llada": 1728,
+        "qwen2_5_proxy": 1722
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:760",
+      "eligible_length": 1230,
+      "token_lengths": {
+        "llada": 1255,
+        "qwen2_5_proxy": 1230
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:766",
+      "eligible_length": 1417,
+      "token_lengths": {
+        "llada": 1424,
+        "qwen2_5_proxy": 1417
+      }
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:767",
+      "eligible_length": 1144,
+      "token_lengths": {
+        "llada": 1144,
+        "qwen2_5_proxy": 1163
+      }
+    }
+  ]
+}

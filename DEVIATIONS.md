@@ -1,21 +1,23 @@
 # DEVIATIONS
 
-## W2 blinded pilot / n_eval implementation (post-A0)
+## W2 blinded pilot / n_eval implementation (post-A0, superseded by A0R)
 
-Reference freeze: `phase0-prereg-A0` (`97e00df1be5a444751991cf1a00eb78e27034d55`).
-These entries document implementation conventions or variance-transfer
-approximations introduced after A0. They do not change the frozen SESOI values
-or use pilot location estimates.
+Original reference freeze: `phase0-prereg-A0` (`97e00df1be5a444751991cf1a00eb78e27034d55`).
+The 2026-08-24 `phase0-prereg-A0R` design explicitly supersedes the old fixed
+SESOI/margin statements: E1-P/E2/E3 design alternatives and E2/E3/E4 decision
+boundaries are now model-specific SD anchors. These entries document the
+remaining implementation conventions and variance-transfer approximations;
+pilot location estimates are not used as design alternatives.
 
 1. **S-gen mask-rate denominator.** A traced state's `t` is the still-masked
    fraction of the generated suffix; the tuning-document prompt prefix is not
    included. High-band replacement is enforced by measuring only selected
    `[0.75, 0.95]` states, while the functional hook itself is installed for all
    whole-sequence mask ratios.
-2. **Primary prompt lengths.** W2 tokenizes each frozen tuning document to a
-   prefix of `primary_sequence_length - gen_length`: 4096 total tokens for
-   LLaDA and 2048 for Dream. A naturally shorter document remains shorter and
-   is not padded.
+2. **Registered primary prompt lengths.** Eval and the A1R C-match bridge use a
+   prefix of `primary_sequence_length - gen_length`: **4096 total tokens for
+   LLaDA and 2048 for Dream**. A naturally shorter document remains shorter and
+   is not padded. Item 9 below overrides only the reduced W2 variance pilot.
 3. **State sampling and Jaccard K.** Eligible post-transition scheduler states
    are sampled at deterministic equal chronological intervals including both
    endpoints. Each state's top-K Jaccard uses the next transition's official
@@ -28,12 +30,13 @@ or use pilot location estimates.
    forwards, so it does not measure the five-seed random-sparse null. The
    n_eval simulator proxies E1-P variance with the document-wise mean of the
    two arm KL errors.
-6. **E5/E6/E7 variance transfer.** E5 expands high-band pilot information to a
+6. **E5/E6/E7 secondary variance transfer.** E5 expands high-band pilot information to a
    synthetic eleven-point Gaussian-copula advantage curve and applies the
    frozen missing/range/adoption/Spearman rules. E6 uses the negative
    high-band endpoint change in arm-difference NKL because external-AR rollout
-   NLL is absent. E7 uses E2 all-head variance and is conditional on the A1
-   kappa eligibility check. These approximations are for power design only.
+   NLL is absent. E7 uses E2 all-head variance and retains the kappa eligibility
+   check. Under A0R all three are CI-reported secondary estimands and cannot
+   block G0-core; these approximations provide reference power only.
 7. **Parametric dependence and missingness.** Document proxy vectors use a
    nearest-PSD multivariate normal covariance. Whole-trajectory failures are
    MCAR; E5 t-point validity is beta-binomial from pilot validity and ICC. The
@@ -47,10 +50,26 @@ or use pilot location estimates.
 
 The machine-readable forms of these entries are emitted in the pilot JSON
 `ASSUMPTIONS`/`CONVENTIONS` and in `neval_report.json`.
-11. **Pilot cost reduction (2026-08-24).** The first pilot launch measured
-    ~919 s per LLaDA trajectory (L=4096 x 64 steps dominated by materialized
+9. **Pilot cost reduction and sequence lengths (2026-08-24).** The first pilot launch measured
+    ~919 s per LLaDA trajectory (total LLaDA length 4096 × 64 steps, dominated by materialized
     SDPA), projecting a >13 h service outage. For the variance-estimation
-    purpose of W2 only, the pilot runs with `--seq-len 2048` (both models),
-    `--steps 48`, `--states-per-traj 6`. Frozen SESOI values, estimand
-    definitions, and the eval-phase primary lengths (LLaDA 4096) are unchanged;
-    the A1-recorded n_eval derives from variance at these pilot settings.
+    purpose of W2 only, the pilot runs at total length 2048 for both LLaDA and
+    Dream with `--seq-len 2048 --steps 48 --states-per-traj 6`. The eval and
+    C-match bridge primary lengths remain **LLaDA 4096 / Dream 2048**. A0R
+    changes the old frozen SESOI/margins as registered in the protocol; n_eval
+    uses variance from these reduced pilot settings subject to the A1R bridge.
+10. **Primary eval-pool extension, 256 to 280 (2026-08-24).** The A0R
+    resimulation selected minimum qualifying grid size 224 (worst-case core
+    conjunction power 0.829); the frozen 1.25 safety factor therefore gives
+    `n_eval=280`, exceeding the original 256-document eval pools. We selected
+    option (a), expanding only the primary M-A/L4096 and M-B/L2048 eval splits,
+    rather than changing any margin coefficient, power procedure, or the 1.25
+    safety factor. The 48 additions come from the 84 documents cached during
+    W1 but absent from every manifest, all within the same frozen FineWeb-Edu
+    stream provenance (offset 0..60000) and collected before, and independently
+    of, pilot/results inspection. Assignment is deterministic and
+    longest-cell-first as recorded by `phase0/scripts/extend_eval_pool.py` and
+    `phase0/data/eval_extension_log.json`; tuning and holdout IDs/content
+    digests remain unchanged. Runtime failures use the preregistered floor:
+    continue at completed `n>=256` (measured simulation power 0.879 at n=256)
+    and report every failure; stop below 256.

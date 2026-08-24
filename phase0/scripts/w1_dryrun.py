@@ -9,6 +9,8 @@ Examples (from the repository root on dev187)::
 
     python phase0/scripts/w1_dryrun.py --model llada
     python phase0/scripts/w1_dryrun.py --model dream --random-ids
+    python phase0/scripts/w1_dryrun.py --eval-docs 280 \
+        --reproject-from phase0/data/dryrun_report_llada.json
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ import sys
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -58,7 +61,7 @@ GRID_BUDGET_POINTS = 4  # Protocol v1.4 §4.2: rho={1/16,1/8,1/4,1/2}.
 FULL_LAYER_MODE_WEIGHT = 1.0  # Protocol v1.4 §4.3: all-layer primary mode.
 LAYER_BAND_MODE_WEIGHT = 1.3  # Task planning assumption: layer-band overhead.
 TUNING_SEQUENCES = 32  # Protocol v1.4 §2: tuning documents per cell.
-EVAL_SEQUENCES = 64  # Task planning value pending the A1 power result.
+EVAL_SEQUENCES = 64  # Backward-compatible default; A1/A0R may override by CLI.
 
 PROFILE_SEQUENCES_PER_CELL = 8  # Task / protocol §3 sampled sequences per cell.
 MODEL_LAYER_PLAN = {"llada": 32, "dream": 28}  # Protocol-fixed M-A/M-B layer counts.
@@ -700,8 +703,11 @@ def plan_counts(
     budget_points: int = GRID_BUDGET_POINTS,
     layer_mode_weight: float = FULL_LAYER_MODE_WEIGHT + LAYER_BAND_MODE_WEIGHT,
     s_fwd_scale: float = 1.0,
+    eval_docs: int = EVAL_SEQUENCES,
 ) -> dict[str, float]:
-    sequences = TUNING_SEQUENCES + EVAL_SEQUENCES
+    if eval_docs < 0:
+        raise ValueError("eval_docs must be non-negative")
+    sequences = TUNING_SEQUENCES + eval_docs
     state_weight = 1.0 + s_fwd_scale  # S-gen is protected; only S-fwd may shrink.
     teacher = GRID_MODELS * GRID_MASK_RATES * sequences * state_weight
     per_member_hooked = (
@@ -744,6 +750,7 @@ def extrapolate_gpu_time(
     budget_points: int = GRID_BUDGET_POINTS,
     layer_mode_weight: float = FULL_LAYER_MODE_WEIGHT + LAYER_BAND_MODE_WEIGHT,
     s_fwd_scale: float = 1.0,
+    eval_docs: int = EVAL_SEQUENCES,
 ) -> dict[str, Any]:
     """Multiply serialized unit prices by the frozen plan counts."""
 
@@ -752,6 +759,7 @@ def extrapolate_gpu_time(
         budget_points=budget_points,
         layer_mode_weight=layer_mode_weight,
         s_fwd_scale=s_fwd_scale,
+        eval_docs=eval_docs,
     )
     hooked_units = unit_seconds["hooked_forward"]
     missing = set(retained_members) - set(hooked_units)
@@ -774,6 +782,7 @@ def extrapolate_gpu_time(
         "budget_points": budget_points,
         "layer_mode_weight": layer_mode_weight,
         "s_fwd_scale": s_fwd_scale,
+        "eval_docs": eval_docs,
         "plan_counts": counts,
         "component_gpu_hours": hours,
         "total_gpu_hours": total_hours,
@@ -789,9 +798,14 @@ def build_projection(
     unit_seconds: Mapping[str, Any],
     *,
     retained_members: Sequence[str] = TIER_D_MEMBERS,
+    eval_docs: int = EVAL_SEQUENCES,
 ) -> dict[str, Any]:
     retained_members = tuple(retained_members)
-    base = extrapolate_gpu_time(unit_seconds, retained_members=retained_members)
+    base = extrapolate_gpu_time(
+        unit_seconds,
+        retained_members=retained_members,
+        eval_docs=eval_docs,
+    )
     lower, upper = NOMINAL_GPU_DAYS
     midpoint = (lower + upper) / 2.0
     threshold = OVERAGE_FACTOR * upper
@@ -822,6 +836,7 @@ def build_projection(
                 budget_points=budgets,
                 layer_mode_weight=mode_weight,
                 s_fwd_scale=s_fwd_scale,
+                eval_docs=eval_docs,
             )
             estimate["stage"] = name
             estimate["reduction_from_previous_percent"] = (
@@ -866,6 +881,7 @@ def run_dryrun(
     *,
     model_name: str,
     config: BenchmarkConfig,
+    eval_docs: int = EVAL_SEQUENCES,
     random_ids: bool = False,
     corpus_dir: str | Path = "phase0/data/corpus",
     progress: Callable[[str], None] | None = None,
@@ -873,6 +889,8 @@ def run_dryrun(
     """Run all five benchmark components and return a JSON-safe report."""
 
     config.validate()
+    if eval_docs < 0:
+        raise ValueError("eval_docs must be non-negative")
     device = torch.device(adapter.device)
     shape = model_shape(adapter, config.seq_len)
     source_ids, attention_masks, input_info = load_benchmark_documents(
@@ -995,7 +1013,11 @@ def run_dryrun(
         "profiling_per_layer": profile_timing.mean_seconds,
         "rollout_per_step": rollout_timing.mean_seconds,
     }
-    projection = build_projection(unit_seconds, retained_members=config.members)
+    projection = build_projection(
+        unit_seconds,
+        retained_members=config.members,
+        eval_docs=eval_docs,
+    )
     overhead_multipliers = {
         name: timing.mean_seconds / teacher_timing.mean_seconds
         for name, timing in hooked_timings.items()
@@ -1005,7 +1027,7 @@ def run_dryrun(
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "protocol": "MDLM phase0 v1.4 §8 W1 1% dry-run",
         "model": model_name,
-        "arguments": asdict(config),
+        "arguments": {**asdict(config), "eval_docs": eval_docs},
         "environment": {
             "python": platform.python_version(),
             "torch": torch.__version__,
@@ -1056,7 +1078,7 @@ def run_dryrun(
                 "all_layers": FULL_LAYER_MODE_WEIGHT,
                 "layer_band_addition": LAYER_BAND_MODE_WEIGHT,
             },
-            "sequences": {"tuning": TUNING_SEQUENCES, "eval_assumed": EVAL_SEQUENCES},
+            "sequences": {"tuning": TUNING_SEQUENCES, "eval_assumed": eval_docs},
             "profiling": {
                 "model_layers": MODEL_LAYER_PLAN,
                 "sampled_sequences_per_cell": PROFILE_SEQUENCES_PER_CELL,
@@ -1074,6 +1096,137 @@ def run_dryrun(
             },
         },
         "ASSUMPTIONS": list(ASSUMPTIONS),
+        "projection": projection,
+    }
+
+
+def unit_prices_from_report(report: Mapping[str, Any]) -> dict[str, Any]:
+    """Extract serialized mean unit prices without running any measurements."""
+
+    if "unit_prices_seconds" in report:
+        prices = report["unit_prices_seconds"]
+        return {
+            "teacher_forward": float(prices["teacher_forward"]),
+            "hooked_forward": {
+                str(name): float(value)
+                for name, value in prices["hooked_forward"].items()
+            },
+            "metrics": float(prices["metrics"]),
+            "profiling_per_layer": float(prices["profiling_per_layer"]),
+            "rollout_per_step": float(prices["rollout_per_step"]),
+        }
+
+    costs = report.get("unit_costs_seconds")
+    if not isinstance(costs, Mapping):
+        raise ValueError("source report has no serialized unit costs")
+
+    def mean_seconds(name: str, value: Any) -> float:
+        if not isinstance(value, Mapping) or "mean_seconds" not in value:
+            raise ValueError(f"source report unit cost is malformed: {name}")
+        result = float(value["mean_seconds"])
+        if not math.isfinite(result) or result < 0:
+            raise ValueError(f"source report unit cost is invalid: {name}={result}")
+        return result
+
+    hooked = costs.get("hooked_forward")
+    if not isinstance(hooked, Mapping):
+        raise ValueError("source report hooked-forward unit costs are malformed")
+    return {
+        "teacher_forward": mean_seconds("teacher_forward", costs.get("teacher_forward")),
+        "hooked_forward": {
+            str(name): mean_seconds(f"hooked_forward.{name}", value)
+            for name, value in hooked.items()
+        },
+        "metrics": mean_seconds("metrics_logits_pair", costs.get("metrics_logits_pair")),
+        "profiling_per_layer": mean_seconds(
+            "profiling_per_layer", costs.get("profiling_per_layer")
+        ),
+        "rollout_per_step": mean_seconds(
+            "rollout_per_step", costs.get("rollout_per_step")
+        ),
+    }
+
+
+def reproject_from_report(
+    source_path: str | Path,
+    *,
+    eval_docs: int = EVAL_SEQUENCES,
+) -> dict[str, Any]:
+    """Rebuild only the cost projection from an existing measurement JSON."""
+
+    if eval_docs < 0:
+        raise ValueError("eval_docs must be non-negative")
+    path = Path(source_path)
+    source_bytes = path.read_bytes()
+    source = json.loads(source_bytes.decode("utf-8"))
+    unit_prices = unit_prices_from_report(source)
+    source_members = source.get("arguments", {}).get("members")
+    if source_members is None:
+        source_members = [
+            name for name in TIER_D_MEMBERS if name in unit_prices["hooked_forward"]
+        ]
+    members = tuple(str(name) for name in source_members)
+    if not members:
+        raise ValueError("source report contains no measured hooked members")
+
+    constants = dict(source.get("full_grid_constants", {}))
+    sequences = dict(constants.get("sequences", {}))
+    sequences.update({"tuning": TUNING_SEQUENCES, "eval_assumed": eval_docs})
+    constants["sequences"] = sequences
+    projection = build_projection(
+        unit_prices,
+        retained_members=members,
+        eval_docs=eval_docs,
+    )
+    stages = {
+        stage["stage"]: stage
+        for stage in projection["degradation"]["ordered_stages"]
+    }
+    contracted = stages.get("drop_rho_endpoints_1_16_and_1_2")
+    stage_three = stages.get("drop_layer_band_mode")
+    stage_four = stages.get("halve_s_fwd_sequences")
+    budget_reconfirmation = {
+        "trigger_gpu_days": OVERAGE_FACTOR * NOMINAL_GPU_DAYS[1],
+        "after_tier_o_and_rho_endpoints_gpu_days": (
+            None if contracted is None else contracted["total_gpu_days"]
+        ),
+        "tier_o_and_rho_endpoints_exceed_trigger": (
+            None if contracted is None else not contracted["under_trigger"]
+        ),
+        "after_drop_layer_band_mode_gpu_days": (
+            None if stage_three is None else stage_three["total_gpu_days"]
+        ),
+        "layer_band_mode_removal_exceeds_trigger": (
+            None if stage_three is None else not stage_three["under_trigger"]
+        ),
+        "after_halving_s_fwd_gpu_days": (
+            None if stage_four is None else stage_four["total_gpu_days"]
+        ),
+    }
+    return {
+        "schema_version": 1,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "protocol": "MDLM phase0 A0R W1 unit-cost reprojection",
+        "mode": "reprojection_without_measurement",
+        "model": source.get("model"),
+        "arguments": {
+            "eval_docs": eval_docs,
+            "retained_measured_members": list(members),
+        },
+        "source_report": {
+            "path": str(path),
+            "file_sha256": sha256(source_bytes).hexdigest(),
+            "created_at_utc": source.get("created_at_utc"),
+            "schema_version": source.get("schema_version"),
+        },
+        "unit_prices_seconds": unit_prices,
+        "full_grid_constants": constants,
+        "ASSUMPTIONS": list(source.get("ASSUMPTIONS", []))
+        + [
+            "No benchmark was rerun: this report reuses the source JSON mean unit prices "
+            "and changes only the eval document count in the frozen extrapolation."
+        ],
+        "budget_reconfirmation": budget_reconfirmation,
         "projection": projection,
     }
 
@@ -1134,6 +1287,24 @@ def print_summary(report: Mapping[str, Any]) -> None:
             )
 
 
+def print_reprojection_summary(report: Mapping[str, Any]) -> None:
+    print(
+        f"\nW1 cost reprojection: {report.get('model')} | "
+        f"eval_docs={report['arguments']['eval_docs']} | no measurement"
+    )
+    base = report["projection"]["base"]
+    print(f"base: {base['total_gpu_days']:.3f} GPU days")
+    stages = report["projection"]["degradation"]["ordered_stages"]
+    if stages:
+        print(f"{'stage':<38} {'GPU days':>10} {'under 17.5d':>13}")
+        print("-" * 65)
+        for stage in stages:
+            print(
+                f"{stage['stage']:<38} {stage['total_gpu_days']:>10.3f} "
+                f"{str(stage['under_trigger']):>13}"
+            )
+
+
 def _load_real_adapter(model_name: str) -> Any:
     from phase0.src.adapters import DreamAdapter, LLaDAAdapter
 
@@ -1160,7 +1331,12 @@ def _parse_members(value: str) -> tuple[str, ...]:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=("llada", "dream"), required=True)
+    parser.add_argument(
+        "--model",
+        choices=("llada", "dream"),
+        required=False,
+        help="required for measurement; optional consistency check for reprojection",
+    )
     parser.add_argument("--seq-len", type=int, default=2048)
     parser.add_argument("--docs", type=int, default=4)
     parser.add_argument("--rollout-steps", type=int, default=8)
@@ -1182,16 +1358,59 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="ignore corpus files and use deterministic random token IDs",
     )
     parser.add_argument(
+        "--eval-docs",
+        type=int,
+        default=EVAL_SEQUENCES,
+        help="eval documents used only by the full-grid extrapolation (default: 64)",
+    )
+    parser.add_argument(
+        "--reproject-from",
+        type=Path,
+        default=None,
+        help="reuse unit prices from an existing JSON and skip all measurement/model loading",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=None,
-        help="default: phase0/data/dryrun_report_{model}.json",
+        help=(
+            "measurement default: phase0/data/dryrun_report_{model}.json; "
+            "reprojection default: phase0/data/dryrun_reprojection_{model}_eval{N}.json"
+        ),
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.eval_docs < 0:
+        parser.error("--eval-docs must be non-negative")
+    if args.reproject_from is None and args.model is None:
+        parser.error("--model is required unless --reproject-from is used")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.reproject_from is not None:
+        report = reproject_from_report(
+            args.reproject_from,
+            eval_docs=args.eval_docs,
+        )
+        if args.model is not None and args.model != report.get("model"):
+            raise ValueError(
+                f"--model {args.model!r} does not match source report model "
+                f"{report.get('model')!r}"
+            )
+        model_label = report.get("model") or "unknown"
+        output = args.out or Path(
+            f"phase0/data/dryrun_reprojection_{model_label}_eval{args.eval_docs}.json"
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        print_reprojection_summary(report)
+        print(f"\nJSON report: {output}")
+        return 0
+
     if not torch.cuda.is_available():
         raise RuntimeError(
             "the real-model CLI requires CUDA/ROCm; use run_dryrun with a toy adapter for CPU tests"
@@ -1209,6 +1428,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         adapter,
         model_name=args.model,
         config=config,
+        eval_docs=args.eval_docs,
         random_ids=args.random_ids,
         progress=lambda message: print(f"[dry-run] {message}", flush=True),
     )

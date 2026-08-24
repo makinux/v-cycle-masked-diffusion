@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+import shutil
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 import torch
@@ -20,6 +23,7 @@ from phase0.scripts.w1_dryrun import (
     metric_suite,
     parse_args,
     plan_counts,
+    reproject_from_report,
     run_dryrun,
 )
 from phase0.src.adapters import BaseModelAdapter
@@ -114,6 +118,16 @@ def _unit_seconds(value: float) -> dict[str, object]:
     }
 
 
+@pytest.fixture()
+def workspace_tmp() -> Path:
+    path = Path("phase0/tests/.runtime") / uuid4().hex
+    path.mkdir(parents=True)
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path)
+
+
 def test_benchmark_callable_reports_requested_repeats_on_cpu() -> None:
     calls: list[int] = []
     timing, output = benchmark_callable(
@@ -147,10 +161,24 @@ def test_metric_suite_transfers_only_device_reduced_scalars() -> None:
 
 def test_cli_members_and_repeats_are_parsed() -> None:
     args = parse_args(
-        ["--model", "llada", "--members", "mean_pool,topk", "--repeats", "5"]
+        [
+            "--model",
+            "llada",
+            "--members",
+            "mean_pool,topk",
+            "--repeats",
+            "5",
+            "--eval-docs",
+            "280",
+        ]
     )
     assert args.members == ("mean_pool", "topk")
     assert args.repeats == 5
+    assert args.eval_docs == 280
+
+    reproject = parse_args(["--reproject-from", "old.json", "--eval-docs", "280"])
+    assert reproject.model is None
+    assert reproject.reproject_from == Path("old.json")
 
 
 def test_missing_corpus_manifest_automatically_falls_back_to_random_ids() -> None:
@@ -195,6 +223,53 @@ def test_full_grid_count_formula_and_component_extrapolation() -> None:
         + counts["pilot_steps"]
     )
     assert estimate["total_gpu_hours"] == pytest.approx(expected_seconds / 3600)
+
+    expanded = plan_counts(eval_docs=280)
+    assert expanded["teacher_forwards"] == 2 * 11 * 2 * (32 + 280)
+    assert expanded["teacher_forwards"] > counts["teacher_forwards"]
+
+
+def test_existing_json_can_be_reprojected_without_measurement(
+    workspace_tmp: Path,
+) -> None:
+    source_path = workspace_tmp / "dryrun.json"
+    units = _unit_seconds(1.0)
+    source = {
+        "schema_version": 1,
+        "created_at_utc": "2026-08-21T00:00:00+00:00",
+        "model": "llada",
+        "arguments": {"members": list(TIER_D_MEMBERS)},
+        "full_grid_constants": {"sequences": {"tuning": 32, "eval_assumed": 64}},
+        "ASSUMPTIONS": ["source assumption"],
+        "unit_costs_seconds": {
+            "teacher_forward": {"mean_seconds": units["teacher_forward"]},
+            "hooked_forward": {
+                name: {"mean_seconds": value}
+                for name, value in units["hooked_forward"].items()
+            },
+            "metrics_logits_pair": {"mean_seconds": units["metrics"]},
+            "profiling_per_layer": {
+                "mean_seconds": units["profiling_per_layer"]
+            },
+            "rollout_per_step": {"mean_seconds": units["rollout_per_step"]},
+        },
+    }
+    source_path.write_text(json.dumps(source), encoding="utf-8")
+
+    report = reproject_from_report(source_path, eval_docs=280)
+    assert report["mode"] == "reprojection_without_measurement"
+    assert report["arguments"]["eval_docs"] == 280
+    assert report["full_grid_constants"]["sequences"]["eval_assumed"] == 280
+    assert report["projection"]["base"]["eval_docs"] == 280
+    assert report["projection"]["base"]["plan_counts"]["teacher_forwards"] == (
+        2 * 11 * 2 * (32 + 280)
+    )
+    reconfirmation = report["budget_reconfirmation"]
+    assert reconfirmation["trigger_gpu_days"] == 17.5
+    assert reconfirmation["after_tier_o_and_rho_endpoints_gpu_days"] == (
+        report["projection"]["degradation"]["ordered_stages"][1]["total_gpu_days"]
+    )
+    assert "No benchmark was rerun" in report["ASSUMPTIONS"][-1]
 
 
 def test_overage_applies_all_four_degradation_stages_in_order() -> None:

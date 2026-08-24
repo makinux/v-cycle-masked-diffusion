@@ -13,11 +13,15 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from phase0.scripts.w2_neval import (
-    DESIGN_TRUTHS,
+    CORE_INDICES,
+    SECONDARY_INDICES,
+    candidate_grid,
     choose_n_eval,
     estimate_pilot_structure,
     evaluate_model_gate,
+    model_gate_parameters,
     simulate_power,
+    simulate_sensitivity,
 )
 from phase0.src.adapters import BaseModelAdapter
 from phase0.src.measurement import (
@@ -251,12 +255,33 @@ def test_structure_estimation_and_neval_simulation_use_actual_gate() -> None:
             "E7",
         }
         assert np.linalg.eigvalsh(np.asarray(structure["covariance"])).min() > 0
+        assert set(structure["sd_bootstrap_95"]) == set(structure["sd"])
 
-    # Deterministic design-truth documents prove that margin endpoints and all
-    # seven Holm decisions are executed, rather than only checking estimates.
-    values = np.broadcast_to(DESIGN_TRUTHS, (4, 24, 7)).copy()
+    llada_parameters = model_gate_parameters(structures["llada"])
+    assert llada_parameters["margins"][0] == 0
+    assert llada_parameters["margins"][1] == pytest.approx(
+        0.15 * structures["llada"]["sd"]["E2"]
+    )
+    assert llada_parameters["margins"][3] == pytest.approx(
+        -0.30 * structures["llada"]["sd"]["E4"]
+    )
+    assert llada_parameters["design_truths"][0] == pytest.approx(
+        0.5 * structures["llada"]["sd"]["E1-P"]
+    )
+    assert candidate_grid() == list(range(24, 97, 8)) + list(range(112, 257, 16))
+
+    # Deterministic design-truth documents prove that model-specific A0R margin
+    # endpoints, four-test Holm, and the three secondary decisions are executed.
+    parameters = llada_parameters
+    values = np.broadcast_to(parameters["design_truths"], (4, 24, 7)).copy()
     available = np.ones_like(values, dtype=bool)
-    gate = evaluate_model_gate(values, available, bootstrap_resamples=499, seed=3)
+    gate = evaluate_model_gate(
+        values,
+        available,
+        margins=parameters["margins"],
+        bootstrap_resamples=499,
+        seed=3,
+    )
     assert np.all(gate["passed"])
 
     simulation = simulate_power(
@@ -276,3 +301,88 @@ def test_structure_estimation_and_neval_simulation_use_actual_gate() -> None:
     )
     assert decision["minimum_candidate_n"] == 32
     assert decision["n_eval"] == 40
+
+
+def test_a0r_g0_core_does_not_depend_on_secondary_failures() -> None:
+    structure = estimate_pilot_structure(
+        _synthetic_pilot("llada", 0.02), sd_bootstrap_resamples=99
+    )
+    parameters = model_gate_parameters(structure)
+    document = parameters["design_truths"].copy()
+    document[SECONDARY_INDICES] = (0.0, 0.0, 0.0)
+    values = np.broadcast_to(document, (3, 24, 7)).copy()
+    available = np.ones_like(values, dtype=bool)
+    gate = evaluate_model_gate(
+        values,
+        available,
+        margins=parameters["margins"],
+        bootstrap_resamples=199,
+        seed=17,
+    )
+    assert np.all(gate["passed"][:, CORE_INDICES])
+    assert not np.any(gate["passed"][:, SECONDARY_INDICES])
+
+
+def test_both_arm_directions_are_symmetric_and_worse_side_is_adopted() -> None:
+    structures = {
+        "llada": estimate_pilot_structure(
+            _synthetic_pilot("llada", 0.02), sd_bootstrap_resamples=99
+        ),
+        "dream": estimate_pilot_structure(
+            _synthetic_pilot("dream", 0.025), sd_bootstrap_resamples=99
+        ),
+    }
+    # Removing all cross-estimand covariance makes the two mapping directions
+    # theoretically equivalent. Finite Monte Carlo results must agree within
+    # their joint 4-SE envelope, and the reported value must be the lower one.
+    for structure in structures.values():
+        sd = np.asarray([structure["sd"][name] for name in structure["sd"]])
+        structure["covariance"] = np.diag(sd**2).tolist()
+        structure["failure_rate"] = 0.0
+        structure["high_band_valid_t_probability"] = 0.99
+        structure["exclusion_icc"] = 0.0
+    row = simulate_power(
+        structures,
+        candidates=(24,),
+        iterations=256,
+        bootstrap_resamples=99,
+        seed=29,
+    )[0]
+    direction = row["direction_results"]
+    lower = direction[0]["conjunction_probability"]
+    higher = direction[1]["conjunction_probability"]
+    joint_se = np.sqrt(
+        direction[0]["monte_carlo_standard_error"] ** 2
+        + direction[1]["monte_carlo_standard_error"] ** 2
+    )
+    assert higher - lower <= 4 * joint_se + 1 / 256
+    assert row["conjunction_probability"] == lower
+    assert [item["rank"] for item in direction] == ["lower_power", "higher_power"]
+
+
+def test_a0r_coefficient_sensitivity_smoke() -> None:
+    structures = {
+        "llada": estimate_pilot_structure(
+            _synthetic_pilot("llada", 0.02), sd_bootstrap_resamples=49
+        ),
+        "dream": estimate_pilot_structure(
+            _synthetic_pilot("dream", 0.025), sd_bootstrap_resamples=49
+        ),
+    }
+    sensitivity = simulate_sensitivity(
+        structures,
+        candidates=(24,),
+        iterations=8,
+        bootstrap_resamples=49,
+        seed=31,
+    )
+    assert len(sensitivity) == 9
+    assert {
+        (row["margin_coefficient"], row["sesoi_coefficient"])
+        for row in sensitivity
+    } == {
+        (margin, sesoi)
+        for margin in (0.10, 0.15, 0.20)
+        for sesoi in (0.4, 0.5, 0.6)
+    }
+    assert all(len(row["simulation"][0]["direction_results"]) == 2 for row in sensitivity)

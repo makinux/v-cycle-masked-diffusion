@@ -1,0 +1,326 @@
+{
+  "ASSUMPTIONS": [
+    "The measured model's unit prices proxy both models in the standalone per-model report; run both commands and compare reports before scheduling the final grid.",
+    "Teacher logits are cached once per model x mask-rate x state x sequence cell and reused across members, budgets, and replacement modes.",
+    "A layer-band mode adds 1.3 all-layer-forward equivalents to the primary all-layer mode (combined replacement-mode weight 2.3).",
+    "Metrics are evaluated for every hooked-forward equivalent; full-vocabulary reductions run in fp32 on the logits device and only scalar summaries are transferred to CPU.",
+    "Profiling covers 8 sequences for every model x mask-rate x state x layer cell; the measured one-layer unit price proxies all 60 planned layers.",
+    "The rollout plan contains 128 prompts x 256 steps x 8 conditions x 2 models; the pilot adds 32 trajectories x 128 T_ref steps x 2 models.",
+    "The +/-25% interval is applied multiplicatively to serialized elapsed/GPU-occupancy time; CPU metric work is included because it blocks the single-GPU pipeline.",
+    "The 125% contraction trigger is tested against the conservative upper nominal bound (1.25 x 14 GPU days), not the midpoint of the 8-14 day range.",
+    "The task-requested true top-k timing is the removable Tier O/oracle cost in the first contraction stage; the remaining eight requested members are retained.",
+    "Dropping rho endpoints halves grid and rollout condition counts, dropping layer-band mode changes the mode weight from 2.3 to 1.0, and halving only S-fwd changes two-state work by a factor of 0.75.",
+    "The '1% dry-run' is a representative-cell unit-cost benchmark (rho=1/8, S-fwd t=0.75), not a claim that --docs divided by every weighted grid count is exactly one percent.",
+    "No benchmark was rerun: this report reuses the source JSON mean unit prices and changes only the eval document count in the frozen extrapolation."
+  ],
+  "arguments": {
+    "eval_docs": 280,
+    "retained_measured_members": [
+      "mean_pool",
+      "mean_pool_mc",
+      "nystrom",
+      "hybrid_pool",
+      "random_projection",
+      "sliding_window",
+      "topk",
+      "ba_att",
+      "pulsecol"
+    ]
+  },
+  "budget_reconfirmation": {
+    "after_drop_layer_band_mode_gpu_days": 21.125153471739566,
+    "after_halving_s_fwd_gpu_days": 16.040336629702423,
+    "after_tier_o_and_rho_endpoints_gpu_days": 46.90504568707947,
+    "layer_band_mode_removal_exceeds_trigger": true,
+    "tier_o_and_rho_endpoints_exceed_trigger": true,
+    "trigger_gpu_days": 17.5
+  },
+  "created_at_utc": "2026-08-24T04:45:56.049030+00:00",
+  "full_grid_constants": {
+    "budget_points": 4,
+    "mask_rates": 11,
+    "members": 9,
+    "models": 2,
+    "pilot": {
+      "models": 2,
+      "steps_per_trajectory": 128,
+      "trajectories_per_model": 32
+    },
+    "profiling": {
+      "model_layers": {
+        "dream": 28,
+        "llada": 32
+      },
+      "sampled_sequences_per_cell": 8
+    },
+    "replacement_mode_weights": {
+      "all_layers": 1.0,
+      "layer_band_addition": 1.3
+    },
+    "rollout": {
+      "conditions": 8,
+      "models": 2,
+      "prompts": 128,
+      "steps": 256
+    },
+    "sequences": {
+      "eval_assumed": 280,
+      "tuning": 32
+    },
+    "state_types": 2
+  },
+  "mode": "reprojection_without_measurement",
+  "model": "llada",
+  "projection": {
+    "base": {
+      "budget_points": 4,
+      "component_gpu_hours": {
+        "hooked_forward": 2333.88375992389,
+        "metrics": 37.9998338148889,
+        "pilot": 0.5715535298843558,
+        "profiling": 3.493599162531609,
+        "rollout": 36.57942591259877,
+        "teacher_forward": 8.71234600522046
+      },
+      "contraction_trigger_gpu_days": 17.5,
+      "eval_docs": 280,
+      "layer_mode_weight": 2.3,
+      "nominal_gpu_days": {
+        "lower": 8.0,
+        "midpoint": 11.0,
+        "upper": 14.0
+      },
+      "over_125_percent": true,
+      "plan_counts": {
+        "hooked_forwards_all_members": 1136678.4,
+        "hooked_forwards_per_member": 126297.59999999999,
+        "metric_pairs": 1136678.4,
+        "pilot_steps": 8192.0,
+        "profiling_layers": 10560.0,
+        "rollout_steps": 524288.0,
+        "teacher_forwards": 13728.0
+      },
+      "ratio_to_nominal": {
+        "lower_8_day_bound": 12.610627699734449,
+        "midpoint_11_days": 9.171365599806872,
+        "upper_14_day_bound": 7.206072971276828
+      },
+      "retained_members": [
+        "mean_pool",
+        "mean_pool_mc",
+        "nystrom",
+        "hybrid_pool",
+        "random_projection",
+        "sliding_window",
+        "topk",
+        "ba_att",
+        "pulsecol"
+      ],
+      "s_fwd_scale": 1.0,
+      "total_gpu_days": 100.88502159787559,
+      "total_gpu_hours": 2421.240518349014,
+      "uncertainty_gpu_days": {
+        "minus_25_percent": 75.66376619840669,
+        "plus_25_percent": 126.1062769973445
+      }
+    },
+    "degradation": {
+      "ordered_stages": [
+        {
+          "budget_points": 4,
+          "component_gpu_hours": {
+            "hooked_forward": 2155.530139614264,
+            "metrics": 33.77763005767902,
+            "pilot": 0.5715535298843558,
+            "profiling": 3.493599162531609,
+            "rollout": 36.57942591259877,
+            "teacher_forward": 8.71234600522046
+          },
+          "eval_docs": 280,
+          "layer_mode_weight": 2.3,
+          "plan_counts": {
+            "hooked_forwards_all_members": 1010380.7999999999,
+            "hooked_forwards_per_member": 126297.59999999999,
+            "metric_pairs": 1010380.7999999999,
+            "pilot_steps": 8192.0,
+            "profiling_layers": 10560.0,
+            "rollout_steps": 524288.0,
+            "teacher_forwards": 13728.0
+          },
+          "reduction_from_previous_percent": 7.540590151338222,
+          "retained_members": [
+            "mean_pool",
+            "mean_pool_mc",
+            "nystrom",
+            "hybrid_pool",
+            "random_projection",
+            "sliding_window",
+            "ba_att",
+            "pulsecol"
+          ],
+          "s_fwd_scale": 1.0,
+          "stage": "drop_tier_o",
+          "total_gpu_days": 93.27769559509075,
+          "total_gpu_hours": 2238.664694282178,
+          "uncertainty_gpu_days": {
+            "minus_25_percent": 69.95827169631806,
+            "plus_25_percent": 116.59711949386343
+          },
+          "under_trigger": false
+        },
+        {
+          "budget_points": 2,
+          "component_gpu_hours": {
+            "hooked_forward": 1077.765069807132,
+            "metrics": 16.88881502883951,
+            "pilot": 0.5715535298843558,
+            "profiling": 3.493599162531609,
+            "rollout": 18.289712956299386,
+            "teacher_forward": 8.71234600522046
+          },
+          "eval_docs": 280,
+          "layer_mode_weight": 2.3,
+          "plan_counts": {
+            "hooked_forwards_all_members": 505190.39999999997,
+            "hooked_forwards_per_member": 63148.799999999996,
+            "metric_pairs": 505190.39999999997,
+            "pilot_steps": 8192.0,
+            "profiling_layers": 10560.0,
+            "rollout_steps": 262144.0,
+            "teacher_forwards": 13728.0
+          },
+          "reduction_from_previous_percent": 49.714617853886914,
+          "retained_members": [
+            "mean_pool",
+            "mean_pool_mc",
+            "nystrom",
+            "hybrid_pool",
+            "random_projection",
+            "sliding_window",
+            "ba_att",
+            "pulsecol"
+          ],
+          "s_fwd_scale": 1.0,
+          "stage": "drop_rho_endpoints_1_16_and_1_2",
+          "total_gpu_days": 46.90504568707947,
+          "total_gpu_hours": 1125.7210964899073,
+          "uncertainty_gpu_days": {
+            "minus_25_percent": 35.1787842653096,
+            "plus_25_percent": 58.63130710884934
+          },
+          "under_trigger": false
+        },
+        {
+          "budget_points": 2,
+          "component_gpu_hours": {
+            "hooked_forward": 468.5935086117966,
+            "metrics": 7.3429630560171795,
+            "pilot": 0.5715535298843558,
+            "profiling": 3.493599162531609,
+            "rollout": 18.289712956299386,
+            "teacher_forward": 8.71234600522046
+          },
+          "eval_docs": 280,
+          "layer_mode_weight": 1.0,
+          "plan_counts": {
+            "hooked_forwards_all_members": 219648.0,
+            "hooked_forwards_per_member": 27456.0,
+            "metric_pairs": 219648.0,
+            "pilot_steps": 8192.0,
+            "profiling_layers": 10560.0,
+            "rollout_steps": 262144.0,
+            "teacher_forwards": 13728.0
+          },
+          "reduction_from_previous_percent": 54.961874224207975,
+          "retained_members": [
+            "mean_pool",
+            "mean_pool_mc",
+            "nystrom",
+            "hybrid_pool",
+            "random_projection",
+            "sliding_window",
+            "ba_att",
+            "pulsecol"
+          ],
+          "s_fwd_scale": 1.0,
+          "stage": "drop_layer_band_mode",
+          "total_gpu_days": 21.125153471739566,
+          "total_gpu_hours": 507.0036833217496,
+          "uncertainty_gpu_days": {
+            "minus_25_percent": 15.843865103804674,
+            "plus_25_percent": 26.406441839674457
+          },
+          "under_trigger": false
+        },
+        {
+          "budget_points": 2,
+          "component_gpu_hours": {
+            "hooked_forward": 351.44513145884747,
+            "metrics": 5.507222292012885,
+            "pilot": 0.5715535298843558,
+            "profiling": 2.620199371898707,
+            "rollout": 18.289712956299386,
+            "teacher_forward": 6.5342595039153455
+          },
+          "eval_docs": 280,
+          "layer_mode_weight": 1.0,
+          "plan_counts": {
+            "hooked_forwards_all_members": 164736.0,
+            "hooked_forwards_per_member": 20592.0,
+            "metric_pairs": 164736.0,
+            "pilot_steps": 8192.0,
+            "profiling_layers": 7920.0,
+            "rollout_steps": 262144.0,
+            "teacher_forwards": 10296.0
+          },
+          "reduction_from_previous_percent": 24.069964030507133,
+          "retained_members": [
+            "mean_pool",
+            "mean_pool_mc",
+            "nystrom",
+            "hybrid_pool",
+            "random_projection",
+            "sliding_window",
+            "ba_att",
+            "pulsecol"
+          ],
+          "s_fwd_scale": 0.5,
+          "stage": "halve_s_fwd_sequences",
+          "total_gpu_days": 16.040336629702423,
+          "total_gpu_hours": 384.96807911285816,
+          "uncertainty_gpu_days": {
+            "minus_25_percent": 12.030252472276818,
+            "plus_25_percent": 20.05042078712803
+          },
+          "under_trigger": true
+        }
+      ],
+      "triggered": true
+    }
+  },
+  "protocol": "MDLM phase0 A0R W1 unit-cost reprojection",
+  "schema_version": 1,
+  "source_report": {
+    "created_at_utc": "2026-08-21T09:59:41.345051+00:00",
+    "file_sha256": "d3ba337d1c8d679eb4c82d5f043907149ec8c32bf89331addd432187c05bea55",
+    "path": "phase0\\data\\dryrun_report_llada.json",
+    "schema_version": 1
+  },
+  "unit_prices_seconds": {
+    "hooked_forward": {
+      "ba_att": 4.573624661749818,
+      "hybrid_pool": 9.513551251374793,
+      "mean_pool": 3.3373944372497135,
+      "mean_pool_mc": 3.384413365125056,
+      "nystrom": 28.50325110824997,
+      "pulsecol": 4.086780003000058,
+      "random_projection": 3.7723810658749244,
+      "sliding_window": 4.270060656125224,
+      "topk": 5.083810247499969
+    },
+    "metrics": 0.12035013750028156,
+    "profiling_per_layer": 1.1909997144994122,
+    "rollout_per_step": 0.25117098481246103,
+    "teacher_forward": 2.284706120250121
+  }
+}
