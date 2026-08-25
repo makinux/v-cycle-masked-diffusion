@@ -104,3 +104,21 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     hook records nothing, so Dream S-gen states are the full T_ref=128 run. The
     frozen revision is NOT changed to gain the hook, because scheduler fidelity
     was verified against ebb8da7. Only LLaDA benefits from early stop.
+15. **C-match cost-model audit and fix (2026-08-25).** The first W3 LLaDA run
+    exposed an over-charge in `_hybrid_pool_geometry`: far-field pooling
+    preprocessing was accumulated per query row (O(L^2)) although the
+    implementation pools K/V once per head per step (O(L*d)). At L=2048, w=128
+    the old term was ~1,922x the correct one, which made `hybrid_pool` — the
+    pool family's structural analogue of the winning `hybrid_topk` — infeasible
+    at rho=1/8 and therefore biased the family comparison against the pool
+    family under test. A full audit of every member and null against its
+    implementation was performed; the fix also removes a redundant dense AV and
+    a GQA permutation over-charge in the null family, and expands the BA-Att
+    block-size search over the A0-frozen candidate set {64,128} so that a member
+    is not disqualified by discrete granularity alone. Frozen algorithm
+    semantics are unchanged. Legitimately charged dense-scale costs are kept:
+    top-k style selection must compute all QK scores (hybrid_topk R=1 ~0.53,
+    R=16 ~0.125), PulseCol's official refresh runs dense attention on 11 of 26
+    in-band steps (~0.42 floor), and Nystrom's L x L AV is inherent (~0.50).
+    Those three remain infeasible at rho=1/8 and that is reported as a finding.
+    The LLaDA measure stage is re-run in full for clean provenance.

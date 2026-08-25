@@ -123,12 +123,17 @@ def _value_mix(weights: Tensor, value: Tensor) -> Tensor:
     return torch.matmul(weights.to(value.dtype), value)
 
 
-def _dense_tensors(x: _Inputs) -> tuple[Tensor, Tensor, Tensor]:
+def _dense_weights(x: _Inputs) -> tuple[Tensor, Tensor]:
     mapped_k = x.k.index_select(0, x.head_map)
-    mapped_v = x.v.index_select(0, x.head_map)
     logits = _scaled_attention_scores(x.q, mapped_k)
     keep = x.valid.index_select(0, x.head_map)[:, None, :].expand_as(logits)
     weights = _masked_softmax(logits, keep)
+    return weights, keep
+
+
+def _dense_tensors(x: _Inputs) -> tuple[Tensor, Tensor, Tensor]:
+    mapped_v = x.v.index_select(0, x.head_map)
+    weights, keep = _dense_weights(x)
     return _value_mix(weights, mapped_v), weights, keep
 
 
@@ -1108,7 +1113,18 @@ def _hybrid_pool_reference(
     ids = _block_ids(lk, group_size, offset)
     output = torch.zeros((hq, lq, d), dtype=x.v.dtype, device=x.q.device)
     expanded = torch.zeros((hq, lq, lk), dtype=torch.float32, device=x.q.device)
-    interactions = scatter = preprocessing = 0
+    interactions = scatter = 0
+    # Fixed K/V blocks are aggregated once per query head and step.  Query-row
+    # loops below construct the exact disjoint local/far weights, but must not
+    # multiply this segment-pooling cost by L.
+    preprocessing = 0
+    for qh in range(hq):
+        kvh = int(x.head_map[qh])
+        valid_members = [
+            index for index in range(lk) if bool(x.valid[kvh, index])
+        ]
+        valid_blocks = {ids[index] for index in valid_members}
+        preprocessing += 2 * d * (len(valid_members) + len(valid_blocks))
     for qh in range(hq):
         kvh = int(x.head_map[qh])
         for row in range(lq):
@@ -1127,7 +1143,6 @@ def _hybrid_pool_reference(
                 components_v.append(x.v[kvh, idx].mean(0))
                 component_idx.append(idx)
                 corrections.append(log(len(members)))
-                preprocessing += 2 * d * (len(members) + 1)
             if not components_k:
                 continue
             ck = torch.stack(components_k)
@@ -1223,8 +1238,12 @@ def hybrid_pool(
     far_components = far_nonempty.sum()
     interactions = int((local_components + far_components).item())
     scatter = int((lq * mapped_valid.sum()).item())
-    far_tokens = far_keep.sum()
-    preprocessing = int((2 * d * (far_tokens + far_components)).item())
+    # K/V segment sums are reusable across all query rows.  ``far_nonempty``
+    # still determines row-specific attention components, while its row-wise
+    # union gives the fixed non-empty block set charged for aggregation.
+    pooled_tokens = mapped_valid.sum()
+    pooled_groups = far_nonempty.any(dim=1).sum()
+    preprocessing = int((2 * d * (pooled_tokens + pooled_groups)).item())
     flops = attention_flops(interactions, d, scatter=scatter) + FlopCount(
         preprocessing=preprocessing
     )
@@ -1401,12 +1420,15 @@ def mean_pattern_null(
     """Use a query-independent per-head mean attention pattern."""
 
     x = _prepare(q, k, v, key_valid_mask, token_masked)
-    dense_output, dense_weights, _ = _dense_tensors(x)
-    del dense_output
     if pattern is None:
+        dense_weights, _ = _dense_weights(x)
         base = dense_weights.mean(dim=1, keepdim=True)
         preprocessing = dense_weights.numel()
-        base_flops = attention_flops(_dense_interactions(x), x.q.shape[-1])
+        interactions = _dense_interactions(x)
+        base_flops = FlopCount(
+            qk=2 * x.q.shape[-1] * interactions,
+            softmax=5 * interactions,
+        )
     else:
         base = torch.as_tensor(pattern, dtype=x.q.dtype, device=x.q.device)
         if base.ndim == 1:
@@ -1442,7 +1464,7 @@ def position_shuffle_null(
     """Shuffle dense attention columns among valid positions before applying V."""
 
     x = _prepare(q, k, v, key_valid_mask, token_masked)
-    _, weights, _ = _dense_tensors(x)
+    weights, _ = _dense_weights(x)
     shuffled = weights.clone()
     generator = torch.Generator(device="cpu").manual_seed(seed)
     for qh in range(x.q.shape[0]):
@@ -1452,7 +1474,8 @@ def position_shuffle_null(
         shuffled[qh, :, valid_idx] = weights[qh, :, valid_idx[perm]]
     output = _value_mix(shuffled, x.v.index_select(0, x.head_map))
     base = attention_flops(_dense_interactions(x), x.q.shape[-1])
-    flops = base + FlopCount(selection=int(x.valid.sum().item()))
+    permutation_items = x.valid.index_select(0, x.head_map).sum()
+    flops = base + FlopCount(selection=int(permutation_items.item()))
     return _finish(x, output, shuffled, flops, method="position_shuffle_null", seed=seed)
 
 

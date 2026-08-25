@@ -13,6 +13,12 @@ from math import ceil, floor, log2
 from typing import Any, Iterable, Mapping, Sequence
 
 
+# A0-frozen BA-Att candidate grid (faithful_baselines.md, section 3.3).
+# These are search candidates only; the paper-derived scoring and attention
+# semantics remain unchanged.
+BA_ATT_BLOCK_SIZE_GRID = (64, 128)
+
+
 @dataclass(frozen=True)
 class FlopCount:
     """Separated FLOPs categories required by protocol sections 4.2 and 7."""
@@ -541,7 +547,13 @@ def _mc_group_channels(masked: Sequence[bool], group_size: int) -> int:
 
 
 def _hybrid_pool_geometry(length: int, group_size: int, window_width: int) -> tuple[int, int, int]:
-    """Return total components, scatter edges, and far preprocessing tokens."""
+    """Return components, scatter edges, and once-per-head pooling work.
+
+    The local/far component geometry is query dependent, so the first value is
+    accumulated over query rows.  K/V segment aggregation is not: the fixed
+    far-field blocks are pooled once per head and scheduler step.  Consequently
+    its work is ``L + ceil(L/g)``, not the sum of far tokens over all rows.
+    """
 
     window_width = max(1, min(window_width, length))
     if window_width >= length:
@@ -550,7 +562,6 @@ def _hybrid_pool_geometry(length: int, group_size: int, window_width: int) -> tu
     right = window_width - left - 1
     block_count = ceil(length / group_size)
     components = 0
-    far_tokens_plus_groups = 0
     for row in range(length):
         local_start = max(0, row - left)
         local_end = min(length, row + right + 1)
@@ -569,10 +580,9 @@ def _hybrid_pool_geometry(length: int, group_size: int, window_width: int) -> tu
         # Any block not wholly contained in the exact window retains at least
         # one far token and therefore contributes one pooled component.
         far_groups = block_count - wholly_local_blocks
-        far_tokens = length - local
         components += local + far_groups
-        far_tokens_plus_groups += far_tokens + far_groups
-    return components, length * length, far_tokens_plus_groups
+    pooling_work = length + block_count
+    return components, length * length, pooling_work
 
 
 def _pulsecol_refresh_set(total_steps: int, refresh_budget: int, ratio: float = 0.30) -> frozenset[int]:
@@ -673,6 +683,16 @@ def c_match_trajectory_cost(
         key_blocks = ceil(l / block_size)
         query_blocks = ceil(l / block_size)
         retained = min(l, selected_blocks * block_size)
+        if selected_blocks >= key_blocks:
+            # faithful.ba_att deliberately bypasses routing metadata at the
+            # exact dense endpoint.
+            application = steps * dense_c_match_step_flops(shape)
+            return CMatchCostBreakdown(
+                application=float(application),
+                every_step=0.0,
+                refresh_amortized=0.0,
+                trajectory_invariant=0.0,
+            )
         edges = hq * l * retained
         application = steps * layers * (edges * edge_cost + edges)
         selections = ceil(steps / int(refresh_period or 1))
@@ -696,7 +716,8 @@ def c_match_trajectory_cost(
         )
         del local_edges  # retained_edges already contains the exact local part.
         edges = hq * retained_edges
-        application = steps * layers * (edges * edge_cost + edges)
+        scatter_edges = 0 if retained_edges == l * l else edges
+        application = steps * layers * (edges * edge_cost + scatter_edges)
         selections = ceil(steps / int(refresh_period or 1))
         # G-a refresh scores every query/key pair.  The retained QK portion is
         # already in application and is replaced, not added, at refresh.
@@ -717,8 +738,9 @@ def c_match_trajectory_cost(
             refresh_count = sum(step in official for step in range(1, steps + 1))
         sparse_steps = steps - refresh_count
         sparse_edges = hq * l * columns
+        sparse_scatter = 0 if columns >= l else sparse_edges
         application = sparse_steps * layers * (
-            sparse_edges * edge_cost + sparse_edges
+            sparse_edges * edge_cost + sparse_scatter
         )
         application += refresh_count * dense_c_match_step_flops(shape)
         refresh = refresh_count * layers * hq * l * (l + 2 * groups)
@@ -750,9 +772,15 @@ def _c_match_candidates(
     if name == "sliding_window":
         return tuple({"w": value} for value in range(1, l + 1))
     if name == "ba_att":
-        block_size = max(1, min(l, round(rho * l)))
+        # Production W3 lengths use the A0-frozen {64,128} grid.  Retain a
+        # proportional fallback only for tiny synthetic unit-test shapes where
+        # both frozen kernel block sizes exceed the complete sequence.
+        block_sizes = tuple(value for value in BA_ATT_BLOCK_SIZE_GRID if value < l)
+        if not block_sizes:
+            block_sizes = (max(1, min(l, round(rho * l))),)
         return tuple(
             {"blocks": value, "block_size": block_size}
+            for block_size in block_sizes
             for value in range(1, ceil(l / block_size) + 1)
         )
     if name == "pulsecol":
