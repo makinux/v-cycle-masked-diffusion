@@ -96,3 +96,11 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     The same selected members are re-solved at rho=1/4 for the sensitivity
     point; the family membership is not re-selected per budget point. This is
     recorded in representatives.json.
+14. **Dream early stop is inert on the frozen revision (2026-08-25).** The
+    frozen Dream revision `ebb8da7fc21b8dccf8d53de7579d20410604208e` predates
+    `generation_tokens_hook_func`; the kwarg is silently ignored (measured: 0
+    hook calls while 8 official history states were produced). The scheduler
+    therefore falls back to the untruncated official trajectory whenever the
+    hook records nothing, so Dream S-gen states are the full T_ref=128 run. The
+    frozen revision is NOT changed to gain the hook, because scheduler fidelity
+    was verified against ebb8da7. Only LLaDA benefits from early stop.

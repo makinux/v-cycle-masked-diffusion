@@ -535,6 +535,17 @@ class DreamOfficialScheduler:
                 generation_tokens_hook_func=hook,
                 **kwargs,
             )
+            if not history:
+                # 凍結 revision ebb8da7 には token hook が無く、この kwarg は黙って
+                # 無視される(2026-08-25 実測: フック呼び出し 0 回)。その場合は
+                # 全長を走り切った公式出力をそのまま正規化する(状態は公式そのもの、
+                # 失うのは速度だけ)。hook を持つ revision では早期停止が働く。
+                return dream_output_to_trace(
+                    output,
+                    prompt_ids,
+                    mask_token_id=self.mask_token_id,
+                    max_new_tokens=max_new_tokens,
+                )
             sequences = output.sequences if hasattr(output, "sequences") else output
         except DreamOfficialScheduler._EarlyStop:
             if not history:
