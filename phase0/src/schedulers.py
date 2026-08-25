@@ -460,11 +460,21 @@ class DreamOfficialScheduler:
         *,
         max_new_tokens: int,
         return_trace: bool = False,
+        stop_when_suffix_mask_below: float | None = None,
         **kwargs: Any,
     ) -> Tensor | SchedulerOutput:
         if return_trace:
             kwargs["return_dict_in_generate"] = True
             kwargs["output_history"] = True
+        if stop_when_suffix_mask_below is not None:
+            if not return_trace:
+                raise ValueError("early stop requires return_trace=True")
+            return self._generate_early_stop(
+                prompt_ids,
+                max_new_tokens=max_new_tokens,
+                bound=float(stop_when_suffix_mask_below),
+                **kwargs,
+            )
         if hasattr(self.target, "official_generate"):
             output = self.target.official_generate(
                 prompt_ids, max_new_tokens=max_new_tokens, **kwargs
@@ -481,3 +491,75 @@ class DreamOfficialScheduler:
                 max_new_tokens=max_new_tokens,
             )
         return output.sequences if hasattr(output, "sequences") else output
+
+    class _EarlyStop(Exception):
+        """Sentinel raised from the official token hook to end the trajectory."""
+
+    def _generate_early_stop(
+        self,
+        prompt_ids: Tensor,
+        *,
+        max_new_tokens: int,
+        bound: float,
+        **kwargs: Any,
+    ) -> SchedulerOutput:
+        """Truncate the official Dream trajectory once it leaves the high band.
+
+        The checkpoint calls ``generation_tokens_hook_func(i, x, logits)``
+        immediately before appending ``x`` to its own history, so the states
+        recorded here are exactly the official ones.  With temperature 0 and
+        ``alg_temp=0`` the trajectory is deterministic, so stopping early
+        cannot change any state that was already produced.
+        """
+
+        history: list[Tensor] = []
+        prompt_length = int(prompt_ids.shape[-1])
+
+        def hook(step: Any, x: Tensor, logits: Any) -> Tensor:
+            if step is None:  # pre-loop initialization call
+                return x
+            history.append(x.clone())
+            suffix = x[:, prompt_length:]
+            if suffix.numel() and float(
+                (suffix == self.mask_token_id).float().mean()
+            ) < bound:
+                raise DreamOfficialScheduler._EarlyStop()
+            return x
+
+        target = self.target
+        method = getattr(target, "official_generate", None) or target.diffusion_generate
+        try:
+            output = method(
+                prompt_ids,
+                max_new_tokens=max_new_tokens,
+                generation_tokens_hook_func=hook,
+                **kwargs,
+            )
+            sequences = output.sequences if hasattr(output, "sequences") else output
+        except DreamOfficialScheduler._EarlyStop:
+            if not history:
+                raise RuntimeError("Dream early stop fired before any state") from None
+            sequences = history[-1]
+        except TypeError:
+            # この checkpoint が token hook を受け付けない場合は、無加工の公式経路へ
+            # フォールバックする(速度だけを失い、状態は同一)。
+            output = method(prompt_ids, max_new_tokens=max_new_tokens, **kwargs)
+            return dream_output_to_trace(
+                output,
+                prompt_ids,
+                mask_token_id=self.mask_token_id,
+                max_new_tokens=max_new_tokens,
+            )
+
+        class _Truncated:
+            pass
+
+        truncated = _Truncated()
+        truncated.sequences = sequences
+        truncated.history = tuple(history)
+        return dream_output_to_trace(
+            truncated,
+            prompt_ids,
+            mask_token_id=self.mask_token_id,
+            max_new_tokens=max_new_tokens,
+        )

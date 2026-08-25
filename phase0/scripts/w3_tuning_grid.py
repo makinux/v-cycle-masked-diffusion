@@ -170,6 +170,9 @@ def _official_trace(
             alg="entropy",
             alg_temp=0.0,
             return_trace=True,
+            # LLaDA と同じ早期停止(公式 token hook で状態を記録して打ち切る。
+            # 温度 0 / alg_temp 0 で決定的なので既出状態は公式と同一)。
+            stop_when_suffix_mask_below=HIGH_BAND[0] - 1.0 / T_REF,
         )
     if not isinstance(raw, SchedulerOutput):
         raise TypeError("official scheduler did not return a trace")
