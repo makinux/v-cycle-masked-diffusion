@@ -169,6 +169,20 @@ def _ba_att_reference(
     if num_blocks >= max_key_blocks:
         output, weights, _ = _dense_tensors(x)
         flops = attention_flops(_dense_interactions(x), d)
+        next_state = BAAttState(
+            query_permutations=torch.arange(lq, device=x.q.device).expand(hq, -1).clone(),
+            key_permutations=torch.arange(lk, device=x.q.device).expand(hkv, -1).clone(),
+            selected_blocks=torch.empty(
+                (hq, ceil(lq / block_size), 0), dtype=torch.long, device=x.q.device
+            ),
+            block_size=block_size,
+            num_blocks=num_blocks,
+            query_length=lq,
+            key_length=lk,
+            query_heads=hq,
+            kv_heads=hkv,
+            identity_endpoint=True,
+        )
         return _finish(
             x,
             output,
@@ -180,6 +194,8 @@ def _ba_att_reference(
             num_blocks=num_blocks,
             compensation_weight=float(compensation_weight),
             sort_window=sort_window,
+            refreshed=True,
+            state=next_state,
         )
 
     q_permutations = torch.stack(
@@ -342,6 +358,22 @@ def _sort_comparisons_tensor(lengths: Tensor, window: int | None) -> Tensor:
     return full * n_log_n(window_tensor) + n_log_n(remainder)
 
 
+@dataclass(frozen=True)
+class BAAttState:
+    """Cached BA-Att routing metadata between protocol refreshes."""
+
+    query_permutations: Tensor
+    key_permutations: Tensor
+    selected_blocks: Tensor
+    block_size: int
+    num_blocks: int
+    query_length: int
+    key_length: int
+    query_heads: int
+    kv_heads: int
+    identity_endpoint: bool = False
+
+
 def ba_att(
     q: Tensor,
     k: Tensor,
@@ -354,6 +386,8 @@ def ba_att(
     block_fraction: float | None = None,
     compensation_weight: float = 1.0,
     sort_window: int | None = None,
+    state: BAAttState | None = None,
+    refresh: bool = True,
 ) -> AttentionResult:
     """Head/block-batched BA-Att with the paper's frozen Eq. (14) rule."""
 
@@ -376,6 +410,82 @@ def ba_att(
     hkv, lk, _ = x.k.shape
     if num_blocks is None:
         num_blocks = max(1, ceil(float(block_fraction) * ceil(lk / block_size)))
+
+    if state is not None:
+        compatible = (
+            state.block_size == block_size
+            and state.num_blocks == num_blocks
+            and state.query_length == lq
+            and state.key_length == lk
+            and state.query_heads == hq
+            and state.kv_heads == hkv
+        )
+        if not compatible:
+            raise ValueError("BAAttState is incompatible with this call")
+    if not refresh:
+        if state is None:
+            raise ValueError("a compatible BAAttState is required between refreshes")
+        if state.identity_endpoint:
+            output, weights, _ = _dense_tensors(x)
+            return _finish(
+                x,
+                output,
+                weights,
+                attention_flops(_dense_interactions(x), d),
+                method="ba_att",
+                identity_endpoint=True,
+                refreshed=False,
+                state=state,
+            )
+
+        query_blocks = ceil(lq / block_size)
+        key_blocks = ceil(lk / block_size)
+        q_permutations = state.query_permutations.to(x.q.device)
+        k_permutations = state.key_permutations.to(x.q.device)
+        selected_tensor = state.selected_blocks.to(x.q.device)
+        if tuple(q_permutations.shape) != (hq, lq) or tuple(k_permutations.shape) != (hkv, lk):
+            raise ValueError("BAAttState permutations have invalid shapes")
+        if tuple(selected_tensor.shape[:2]) != (hq, query_blocks):
+            raise ValueError("BAAttState selected blocks have an invalid shape")
+        selected_block_mask = torch.zeros(
+            (hq, query_blocks, key_blocks), dtype=torch.bool, device=x.q.device
+        )
+        selected_valid = (selected_tensor >= 0) & (selected_tensor < key_blocks)
+        selected_block_mask.scatter_(
+            2,
+            selected_tensor.clamp(0, max(0, key_blocks - 1)),
+            selected_valid,
+        )
+        sorted_q_blocks = torch.div(
+            torch.arange(lq, device=x.q.device), block_size, rounding_mode="floor"
+        ).expand(hq, -1)
+        q_block_by_token = torch.empty_like(q_permutations)
+        q_block_by_token.scatter_(1, q_permutations, sorted_q_blocks)
+        sorted_k_blocks = torch.div(
+            torch.arange(lk, device=x.q.device), block_size, rounding_mode="floor"
+        ).clamp_max(key_blocks - 1).expand(hkv, -1)
+        k_block_by_token = torch.empty_like(k_permutations)
+        k_block_by_token.scatter_(1, k_permutations, sorted_k_blocks)
+        selected_by_query = selected_block_mask.gather(
+            1, q_block_by_token.unsqueeze(-1).expand(-1, -1, key_blocks)
+        )
+        mapped_k_blocks = k_block_by_token.index_select(0, x.head_map)
+        keep = selected_by_query.gather(
+            2, mapped_k_blocks[:, None, :].expand(hq, lq, lk)
+        )
+        keep &= x.valid.index_select(0, x.head_map)[:, None, :]
+        return _apply_sparse(
+            x,
+            keep,
+            method="ba_att",
+            metadata={
+                "block_size": block_size,
+                "num_blocks": num_blocks,
+                "refreshed": False,
+                "state": state,
+                "selected_blocks": selected_tensor,
+            },
+        )
 
     valid_counts = x.valid.sum(dim=-1, dtype=torch.long)
     key_block_counts = torch.div(
@@ -463,6 +573,17 @@ def ba_att(
         + 2 * d * key_block_counts.sum()
         + k_sort
     ).item())
+    next_state = BAAttState(
+        query_permutations=q_permutations.detach().clone(),
+        key_permutations=k_permutations.detach().clone(),
+        selected_blocks=selected_tensor.detach().clone(),
+        block_size=block_size,
+        num_blocks=num_blocks,
+        query_length=lq,
+        key_length=lk,
+        query_heads=hq,
+        kv_heads=hkv,
+    )
     return _apply_sparse(
         x,
         keep,
@@ -478,6 +599,8 @@ def ba_att(
             "key_permutations": k_permutations.detach().clone(),
             "block_scores": score_tensor.detach().clone(),
             "selected_blocks": selected_tensor.detach().clone(),
+            "refreshed": True,
+            "state": next_state,
         },
     )
 
@@ -822,6 +945,7 @@ FAITHFUL_APPROXIMATORS: dict[str, Any] = {
 
 
 __all__ = [
+    "BAAttState",
     "FAITHFUL_APPROXIMATORS",
     "PulseColState",
     "ba_att",

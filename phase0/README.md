@@ -20,6 +20,9 @@ tensors and does not install or import `transformers`.
 | `tests/test_metrics.py` | §5/§6 KL, H floor, F-null, Jaccard, tau-b, aggregation, E5/E6 tests |
 | `tests/test_holdout.py` | §2/§8 H lock and manifest-tamper tests |
 | `tests/test_faithful.py` | W1 faithful-selection, refresh-state, identity, and FLOPs acceptance tests |
+| `scripts/w3_tuning_grid.py` | W3 tuning S-gen cache, trajectory C-match grid, resumable GPU measurement |
+| `scripts/w3_select_representatives.py` | CPU-only B-tag primary/runner-up family freeze |
+| `tests/test_w3.py` | C-match solving, R accounting, family separation, tie/runner-up selection |
 
 The A0-frozen equations, pseudocode, grids, and explicitly reconstructed
 assumptions for BA-Att/PulseCol are recorded in `docs/faithful_baselines.md`.
@@ -31,6 +34,17 @@ From the repository root on Python 3.14 / CPU PyTorch:
 ```powershell
 python -m pip install -r phase0/requirements.txt
 python -m pytest phase0/tests -q -p no:cacheprovider
+```
+
+W3 is run in three restartable stages on dev187.  Pass both active budget
+points explicitly (the CLI's single-point default is the primary decision
+point):
+
+```powershell
+python phase0/scripts/w3_tuning_grid.py --model dream --stage states --rho 0.125 0.25
+python phase0/scripts/w3_tuning_grid.py --model dream --stage measure --rho 0.125 0.25
+python phase0/scripts/w3_select_representatives.py --grid phase0/data/w3_grid_llada.json --grid phase0/data/w3_grid_dream.json
+python phase0/scripts/w1_dryrun.py --from-w3 phase0/data/w3_grid_dream.json --eval-docs 280
 ```
 
 The unit-level synthetic attention checks use fp32 `atol=rtol=1e-5`.  The

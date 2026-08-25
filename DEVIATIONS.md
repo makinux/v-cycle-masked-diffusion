@@ -84,3 +84,15 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     top-20% rule, the aggregation (per-document median -> across-document
     median), and kappa = 0.1 nat are unchanged; only the ranking sample size is
     reduced. Rank stability is reported via the ranking's own per-state spread.
+13. **W3 trajectory early stop and selection budget point (2026-08-24).**
+    (a) The W3 S-gen stage truncates the LLaDA reference trajectory once the
+    generated-suffix mask ratio falls below the high-band lower bound. At
+    temperature 0 the trajectory is deterministic and each step depends only on
+    the state at its own iteration, so every measured state is bit-identical to
+    the full T_ref=128 run; only out-of-band steps are skipped. The C-match
+    denominator still uses the analytic T_ref=128 in-band step set, which does
+    not depend on running the tail. Dream's official generate is untruncated.
+    (b) Representative selection runs at the main budget point rho=1/8 only.
+    The same selected members are re-solved at rho=1/4 for the sensitivity
+    point; the family membership is not re-selected per budget point. This is
+    recorded in representatives.json.

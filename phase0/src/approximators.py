@@ -954,6 +954,19 @@ def column_sparse(
     return result
 
 
+@dataclass(frozen=True)
+class HybridTopKState:
+    """Cached far-field indices for a protocol-level hybrid refresh period."""
+
+    selected_indices: Tensor
+    window_width: int
+    far_top_k: int
+    query_length: int
+    key_length: int
+    query_heads: int
+    kv_heads: int
+
+
 def hybrid_topk(
     q: Tensor,
     key: Tensor | None = None,
@@ -967,6 +980,8 @@ def hybrid_topk(
     k: int | Tensor | None = None,
     offset: int = 0,
     routing: RoutingMode = "G-a",
+    state: HybridTopKState | None = None,
+    refresh: bool = True,
 ) -> AttentionResult:
     """Exact local window plus oracle top-k over the disjoint far field."""
 
@@ -979,28 +994,88 @@ def hybrid_topk(
     local = _window_keep(x.q.shape[1], x.k.shape[1], window_width, offset, x.q.device)
     if window_width >= x.k.shape[1]:
         return _apply_sparse(x, local, method="hybrid_topk", metadata={"window_width": window_width, "far_top_k": far_top_k})
-    scores, score_edges = _routing_scores(x, routing)
     valid = x.valid.index_select(0, x.head_map)[:, None, :]
     far_valid = valid & ~local.unsqueeze(0)
     far_keep = torch.zeros_like(far_valid)
     if far_top_k <= 0:
         raise ValueError("far_top_k must be positive")
-    for h in range(x.q.shape[0]):
-        for row in range(x.q.shape[1]):
-            candidates = torch.nonzero(far_valid[h, row], as_tuple=False).flatten()
-            take = min(far_top_k, int(candidates.numel()))
-            if take:
-                chosen = torch.topk(scores[h, row, candidates], take, sorted=False).indices
-                far_keep[h, row, candidates[chosen]] = True
+    compatible = state is not None and (
+        state.window_width == window_width
+        and state.far_top_k == far_top_k
+        and state.query_length == x.q.shape[1]
+        and state.key_length == x.k.shape[1]
+        and state.query_heads == x.q.shape[0]
+        and state.kv_heads == x.k.shape[0]
+    )
+    if state is not None and not compatible:
+        raise ValueError("HybridTopKState is incompatible with this call")
+    if not refresh:
+        if state is None:
+            raise ValueError("a compatible HybridTopKState is required between refreshes")
+        indices = state.selected_indices.to(x.q.device)
+        expected = (x.q.shape[0], x.q.shape[1], far_top_k)
+        if tuple(indices.shape) != expected:
+            raise ValueError("HybridTopKState selected indices have an invalid shape")
+        in_bounds = (indices >= 0) & (indices < x.k.shape[1])
+        safe = indices.clamp(0, max(0, x.k.shape[1] - 1))
+        chosen_valid = in_bounds & far_valid.gather(2, safe)
+        far_keep.scatter_(2, safe, chosen_valid)
+        keep = local.unsqueeze(0) | far_keep
+        return _apply_sparse(
+            x,
+            keep,
+            method="hybrid_topk",
+            metadata={
+                "window_width": window_width,
+                "far_top_k": far_top_k,
+                "offset": offset,
+                "routing": routing,
+                "refreshed": False,
+                "state": state,
+            },
+        )
+
+    scores, score_edges = _routing_scores(x, routing)
+    selected = torch.full(
+        (x.q.shape[0], x.q.shape[1], far_top_k),
+        -1,
+        dtype=torch.long,
+        device=x.q.device,
+    )
+    take = min(far_top_k, x.k.shape[1])
+    candidate_scores = scores.masked_fill(~far_valid, -torch.inf)
+    chosen = torch.topk(candidate_scores, take, dim=-1, sorted=False).indices
+    chosen_valid = far_valid.gather(2, chosen)
+    far_keep.scatter_(2, chosen, chosen_valid)
+    selected[:, :, :take] = torch.where(
+        chosen_valid, chosen, torch.full_like(chosen, -1)
+    )
     keep = local.unsqueeze(0) | far_keep
     qk_edges = score_edges if routing in {"G-a", "query_head"} else int(keep.sum().item())
     selection = scores.numel()
     if routing in {"G-b", "kv_group"}:
         selection += 2 * x.q.shape[-1] * score_edges
+    next_state = HybridTopKState(
+        selected_indices=selected.detach().clone(),
+        window_width=window_width,
+        far_top_k=far_top_k,
+        query_length=x.q.shape[1],
+        key_length=x.k.shape[1],
+        query_heads=x.q.shape[0],
+        kv_heads=x.k.shape[0],
+    )
     return _apply_sparse(
         x, keep, qk_interactions=qk_edges, selection=selection,
         method="hybrid_topk",
-        metadata={"window_width": window_width, "far_top_k": far_top_k, "offset": offset, "routing": routing},
+        metadata={
+            "window_width": window_width,
+            "far_top_k": far_top_k,
+            "offset": offset,
+            "routing": routing,
+            "refreshed": True,
+            "state": next_state,
+            "selected_indices": selected.detach().clone(),
+        },
     )
 
 

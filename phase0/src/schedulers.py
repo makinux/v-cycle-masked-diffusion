@@ -208,11 +208,19 @@ def llada_generate(
     end_think_context_start: int | None = None,
     end_think_total_gen_length: int | None = None,
     return_trace: bool = False,
+    stop_when_suffix_mask_below: float | None = None,
 ) -> Tensor | SchedulerOutput:
     """Generate with the official LLaDA low-confidence/block scheduler.
 
     Algorithmic statements correspond to official ``generate.py`` lines
-    84--183 at the revision in this module's docstring.  ``steps`` is the
+    84--183 at the revision in this module's docstring.
+
+    ``stop_when_suffix_mask_below`` truncates the loop once the generated
+    suffix mask ratio falls below the given bound.  At temperature 0 the
+    trajectory is deterministic and every step is computed from the state at
+    its own iteration, so truncation leaves all earlier states bit-identical;
+    it only skips work that would produce states outside the measured band.
+    Default ``None`` reproduces the official full-length trajectory.  ``steps`` is the
     *total* forward budget and must divide the number of semi-AR blocks, just
     as in the official code.
     """
@@ -364,6 +372,18 @@ def llada_generate(
                     )
                 )
             global_step += 1
+
+            if stop_when_suffix_mask_below is not None:
+                # 生成 suffix のマスク率が下限を割ったら打ち切る。温度 0 の軌道は
+                # 決定的で各ステップは自分の反復時点の状態のみから計算されるため、
+                # 打ち切りは既出状態を一切変えない(測定帯域外の計算だけを省く)。
+                suffix = x[:, prompt.shape[1] :]
+                if suffix.numel() > 0:
+                    ratio = float((suffix == mask_id).float().mean())
+                    if ratio < stop_when_suffix_mask_below:
+                        if return_trace:
+                            return SchedulerOutput(x, tuple(history), tuple(trace))
+                        return x
 
     if return_trace:
         return SchedulerOutput(x, tuple(history), tuple(trace))

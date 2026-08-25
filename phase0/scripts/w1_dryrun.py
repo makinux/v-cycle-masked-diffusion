@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 import platform
+import statistics
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -95,6 +96,29 @@ TIER_D_MEMBERS = (
     "ba_att",
     "pulsecol",
 )
+
+# A1R phase-separated projection.  The legacy full-grid functions below remain
+# callable so frozen A0 JSON can still be reproduced byte-for-formula, while
+# new reports use this plan to avoid incorrectly sweeping every member on eval.
+ACTIVE_RHOS = (1.0 / 8.0, 1.0 / 4.0)
+W3_STATES_PER_DOCUMENT = 4
+W3_T_REF = 128
+W3_R_GRID = (1, 4, 16)
+W3_REFRESH_GRID_MEMBERS = ("ba_att", "hybrid_topk")
+W3_DEPLOYABLE_MEMBERS = (
+    "mean_pool",
+    "mean_pool_mc",
+    "nystrom",
+    "hybrid_pool",
+    "random_projection",
+    "sliding_window",
+    "ba_att",
+    "pulsecol",
+    "hybrid_topk",
+)
+EVAL_FROZEN_REPRESENTATIVES = 2  # pool + sparse, never an all-member sweep.
+EVAL_RANDOM_SPARSE_SEEDS = 5
+EVAL_E7_HEAD_LIMITED_CONDITIONS = 2  # the same two frozen family members.
 
 
 ASSUMPTIONS = (
@@ -850,6 +874,170 @@ def build_projection(
     return {"base": base, "degradation": {"triggered": triggered, "ordered_stages": stages}}
 
 
+def phase_plan_counts(
+    *,
+    eval_docs: int = 280,
+    models: int = GRID_MODELS,
+    tuning_docs: int = TUNING_SEQUENCES,
+    states_per_document: int = W3_STATES_PER_DOCUMENT,
+) -> dict[str, Any]:
+    """Return the A1R tuning/eval plan without an eval member sweep."""
+
+    if min(eval_docs, models, tuning_docs, states_per_document) < 0:
+        raise ValueError("phase plan counts must be non-negative")
+    fixed_members = len(W3_DEPLOYABLE_MEMBERS) - len(W3_REFRESH_GRID_MEMBERS)
+    configurations_per_model = len(ACTIVE_RHOS) * (
+        fixed_members + len(W3_REFRESH_GRID_MEMBERS) * len(W3_R_GRID)
+    )
+    tuning_states = models * tuning_docs * states_per_document
+    eval_cell_states = (
+        models
+        * GRID_MASK_RATES
+        * GRID_STATE_TYPES
+        * eval_docs
+    )
+    representative_conditions = (
+        EVAL_FROZEN_REPRESENTATIVES * len(ACTIVE_RHOS)
+    )
+    eval_conditions = (
+        representative_conditions
+        + EVAL_RANDOM_SPARSE_SEEDS
+        + EVAL_E7_HEAD_LIMITED_CONDITIONS
+    )
+    return {
+        "tuning": {
+            "models": models,
+            "documents_per_model": tuning_docs,
+            "states_per_document": states_per_document,
+            "configurations_per_model": configurations_per_model,
+            "teacher_forwards": tuning_states,
+            "hooked_forwards": tuning_states * configurations_per_model,
+            "metric_pairs": tuning_states * configurations_per_model,
+            "official_state_generation_forwards": models * tuning_docs * W3_T_REF,
+        },
+        "eval": {
+            "documents": eval_docs,
+            "base_cell_states": eval_cell_states,
+            "representative_conditions": representative_conditions,
+            "random_sparse_null_conditions": EVAL_RANDOM_SPARSE_SEEDS,
+            "e7_head_limited_conditions": EVAL_E7_HEAD_LIMITED_CONDITIONS,
+            "total_hooked_conditions": eval_conditions,
+            "teacher_forwards": eval_cell_states,
+            "hooked_forwards": eval_cell_states * eval_conditions,
+            "metric_pairs": eval_cell_states * eval_conditions,
+        },
+    }
+
+
+def _phase_member_multiplicity() -> dict[str, int]:
+    return {
+        member: len(ACTIVE_RHOS)
+        * (len(W3_R_GRID) if member in W3_REFRESH_GRID_MEMBERS else 1)
+        for member in W3_DEPLOYABLE_MEMBERS
+    }
+
+
+def build_phase_projection(
+    unit_seconds: Mapping[str, Any],
+    *,
+    eval_docs: int = 280,
+    models: int = GRID_MODELS,
+    representative_members: Sequence[str] = ("mean_pool_mc", "ba_att"),
+) -> dict[str, Any]:
+    """Project tuning and eval as distinct phases under the post-A0 plan."""
+
+    if len(representative_members) != EVAL_FROZEN_REPRESENTATIVES:
+        raise ValueError("exactly one pool and one sparse representative are required")
+    counts = phase_plan_counts(eval_docs=eval_docs, models=models)
+    hooked = unit_seconds["hooked_forward"]
+
+    def member_unit(name: str) -> float:
+        proxy = "topk" if name == "hybrid_topk" and name not in hooked else name
+        if proxy not in hooked:
+            raise ValueError(f"missing hooked unit price for phase member: {name}")
+        return float(hooked[proxy])
+
+    tuning_states = float(counts["tuning"]["teacher_forwards"])
+    tuning_hook_seconds = tuning_states * sum(
+        member_unit(member) * multiplicity
+        for member, multiplicity in _phase_member_multiplicity().items()
+    )
+    tuning_seconds = {
+        "official_state_generation": float(unit_seconds["rollout_per_step"])
+        * counts["tuning"]["official_state_generation_forwards"],
+        "teacher_cache": float(unit_seconds["teacher_forward"])
+        * counts["tuning"]["teacher_forwards"],
+        "hooked_grid": tuning_hook_seconds,
+        "metrics": float(unit_seconds["metrics"]) * counts["tuning"]["metric_pairs"],
+        "profiling": float(unit_seconds["profiling_per_layer"])
+        * GRID_MASK_RATES
+        * sum(MODEL_LAYER_PLAN.values())
+        * PROFILE_SEQUENCES_PER_CELL
+        * GRID_STATE_TYPES,
+    }
+
+    eval_base = float(counts["eval"]["base_cell_states"])
+    representative_unit_sum = sum(member_unit(name) for name in representative_members)
+    eval_seconds = {
+        "teacher_cache": float(unit_seconds["teacher_forward"])
+        * counts["eval"]["teacher_forwards"],
+        "frozen_representatives": eval_base
+        * len(ACTIVE_RHOS)
+        * representative_unit_sum,
+        "random_sparse_null_5_seed": eval_base
+        * EVAL_RANDOM_SPARSE_SEEDS
+        * member_unit("sliding_window"),
+        "e7_head_limited": eval_base * representative_unit_sum,
+        "metrics": float(unit_seconds["metrics"]) * counts["eval"]["metric_pairs"],
+        "rollout": float(unit_seconds["rollout_per_step"])
+        * ROLLOUT_PROMPTS
+        * ROLLOUT_STEPS
+        * (
+            EVAL_FROZEN_REPRESENTATIVES
+            + EVAL_RANDOM_SPARSE_SEEDS
+            + EVAL_E7_HEAD_LIMITED_CONDITIONS
+        )
+        * models,
+    }
+
+    def phase_row(seconds: Mapping[str, float]) -> dict[str, Any]:
+        component_hours = {name: value / 3600.0 for name, value in seconds.items()}
+        total_hours = sum(component_hours.values())
+        return {
+            "component_gpu_hours": component_hours,
+            "total_gpu_hours": total_hours,
+            "total_gpu_days": total_hours / 24.0,
+        }
+
+    tuning = phase_row(tuning_seconds)
+    evaluation = phase_row(eval_seconds)
+    total_days = tuning["total_gpu_days"] + evaluation["total_gpu_days"]
+    threshold = OVERAGE_FACTOR * NOMINAL_GPU_DAYS[1]
+    return {
+        "schema_version": 1,
+        "plan": (
+            "tuning sweeps all deployable members x active rhos x applicable R grid; "
+            "eval runs only two frozen family representatives, five random-sparse "
+            "null seeds, and the two E7 head-limited representative conditions"
+        ),
+        "counts": counts,
+        "representative_member_price_proxies": list(representative_members),
+        "tuning_phase": tuning,
+        "eval_phase": evaluation,
+        "combined_gpu_days": total_days,
+        "uncertainty_gpu_days": {
+            "minus_25_percent": total_days * (1 - REESTIMATE_RELATIVE_ERROR),
+            "plus_25_percent": total_days * (1 + REESTIMATE_RELATIVE_ERROR),
+        },
+        "contraction_reassessment": {
+            "trigger_gpu_days": threshold,
+            "already_applied": ["drop_tier_o", "drop_rho_endpoints_1_16_and_1_2"],
+            "additional_contraction_needed": total_days > threshold,
+            "next_frozen_order_if_needed": ["drop_layer_band_mode", "halve_s_fwd_sequences"],
+        },
+    }
+
+
 def _rollout_once(adapter: Any, model_name: str, config: BenchmarkConfig, prompt: Tensor) -> Any:
     scheduler = adapter.scheduler()
     prompt_length = prompt.shape[-1]
@@ -1018,6 +1206,16 @@ def run_dryrun(
         retained_members=config.members,
         eval_docs=eval_docs,
     )
+    try:
+        phase_projection: dict[str, Any] = build_phase_projection(
+            unit_seconds, eval_docs=eval_docs
+        )
+    except ValueError as error:
+        phase_projection = {
+            "unavailable": True,
+            "reason": str(error),
+            "required_action": "measure all deployable-member unit-price proxies",
+        }
     overhead_multipliers = {
         name: timing.mean_seconds / teacher_timing.mean_seconds
         for name, timing in hooked_timings.items()
@@ -1097,6 +1295,7 @@ def run_dryrun(
         },
         "ASSUMPTIONS": list(ASSUMPTIONS),
         "projection": projection,
+        "phase_projection": phase_projection,
     }
 
 
@@ -1178,6 +1377,12 @@ def reproject_from_report(
         retained_members=members,
         eval_docs=eval_docs,
     )
+    try:
+        phase_projection: dict[str, Any] = build_phase_projection(
+            unit_prices, eval_docs=eval_docs
+        )
+    except ValueError as error:
+        phase_projection = {"unavailable": True, "reason": str(error)}
     stages = {
         stage["stage"]: stage
         for stage in projection["degradation"]["ordered_stages"]
@@ -1227,7 +1432,180 @@ def reproject_from_report(
             "and changes only the eval document count in the frozen extrapolation."
         ],
         "budget_reconfirmation": budget_reconfirmation,
+        "phase_contraction_reassessment": phase_projection.get(
+            "contraction_reassessment"
+        ),
         "projection": projection,
+        "phase_projection": phase_projection,
+    }
+
+
+def reproject_phases_from_w3(
+    source_path: str | Path,
+    w3_path: str | Path,
+    *,
+    eval_docs: int = 280,
+) -> dict[str, Any]:
+    """Use observed W3 prices for tuning and the frozen-representative eval."""
+
+    from phase0.src.w3_selection import rank_grid
+
+    source_file = Path(source_path)
+    w3_file = Path(w3_path)
+    source_bytes = source_file.read_bytes()
+    w3_bytes = w3_file.read_bytes()
+    source = json.loads(source_bytes.decode("utf-8"))
+    grid = json.loads(w3_bytes.decode("utf-8"))
+    if grid.get("model") != source.get("model"):
+        raise ValueError("W1 source and W3 grid model labels differ")
+    ranked = rank_grid(grid)
+    primary_rows = [
+        ranked["families"][family]["primary"] for family in ("pool", "sparse")
+    ]
+    result_by_id = {
+        str(row["configuration_id"]): row for row in grid.get("results", [])
+    }
+    selected_results = [result_by_id[row["configuration_id"]] for row in primary_rows]
+    unit_prices = unit_prices_from_report(source)
+
+    cache_index: Mapping[str, Any] = {}
+    cache_index_path = Path(str(grid.get("state_cache", {}).get("index", "")))
+    if cache_index_path.is_file():
+        cache_index = json.loads(cache_index_path.read_text(encoding="utf-8"))
+    trajectory_rows = list(cache_index.get("trajectories", []))
+    state_elapsed = sum(float(row.get("elapsed_seconds", 0.0)) for row in trajectory_rows)
+    teacher_observed = sum(
+        float(row.get("teacher_forward_seconds", 0.0)) for row in trajectory_rows
+    )
+    sampled_states = int(grid.get("execution", {}).get("sampled_state_count", 0))
+    if not state_elapsed:
+        state_elapsed = float(
+            grid.get("execution", {}).get("states_stage_wall_seconds_this_invocation", 0.0)
+        )
+    if not teacher_observed:
+        teacher_observed = float(
+            grid.get("execution", {}).get("teacher_forward_seconds_cached", 0.0)
+        )
+    teacher_unit = (
+        teacher_observed / sampled_states
+        if teacher_observed > 0 and sampled_states > 0
+        else float(unit_prices["teacher_forward"])
+    )
+
+    completed_results = [
+        row
+        for row in grid.get("results", [])
+        if row.get("status") in {"completed", "infeasible"}
+    ]
+    config_elapsed = sum(float(row.get("elapsed_seconds", 0.0)) for row in completed_results)
+    observed_tuning_seconds = state_elapsed + config_elapsed
+    tuning_components = {
+        "official_states_plus_teacher_cache_observed": state_elapsed,
+        "configuration_grid_observed": config_elapsed,
+    }
+
+    selected_forward_units = []
+    selected_metric_units = []
+    for row in selected_results:
+        timing = row.get("timing", {})
+        forward = timing.get("seconds_per_hooked_forward")
+        metric = timing.get("seconds_per_metric_pair")
+        if forward is None:
+            forward = unit_prices["hooked_forward"].get(row["member"])
+        if forward is None:
+            raise ValueError(f"W3 representative has no forward price: {row['member']}")
+        selected_forward_units.append(float(forward))
+        if metric is not None:
+            selected_metric_units.append(float(metric))
+    metric_unit = (
+        statistics.fmean(selected_metric_units)
+        if selected_metric_units
+        else float(unit_prices["metrics"])
+    )
+    counts = phase_plan_counts(eval_docs=eval_docs, models=1)
+    eval_base = float(counts["eval"]["base_cell_states"])
+    representative_sum = sum(selected_forward_units)
+    null_unit = float(
+        unit_prices["hooked_forward"].get(
+            "sliding_window", max(selected_forward_units)
+        )
+    )
+    eval_seconds = {
+        "teacher_cache": teacher_unit * counts["eval"]["teacher_forwards"],
+        "frozen_representatives": eval_base * len(ACTIVE_RHOS) * representative_sum,
+        "random_sparse_null_5_seed": eval_base * EVAL_RANDOM_SPARSE_SEEDS * null_unit,
+        "e7_head_limited": eval_base * representative_sum,
+        "metrics": metric_unit * counts["eval"]["metric_pairs"],
+        "rollout": float(unit_prices["rollout_per_step"])
+        * ROLLOUT_PROMPTS
+        * ROLLOUT_STEPS
+        * (
+            EVAL_FROZEN_REPRESENTATIVES
+            + EVAL_RANDOM_SPARSE_SEEDS
+            + EVAL_E7_HEAD_LIMITED_CONDITIONS
+        ),
+    }
+    eval_hours = {name: value / 3600.0 for name, value in eval_seconds.items()}
+    eval_total_hours = sum(eval_hours.values())
+    tuning_hours = observed_tuning_seconds / 3600.0
+    combined_days = (tuning_hours + eval_total_hours) / 24.0
+    threshold = OVERAGE_FACTOR * NOMINAL_GPU_DAYS[1]
+    phase_projection = {
+        "schema_version": 1,
+        "pricing": "W3 observed tuning elapsed/unit prices plus W1 fallback units",
+        "counts": counts,
+        "representatives": [
+            {
+                "family": family,
+                "configuration_id": primary["configuration_id"],
+                "member": primary["member"],
+                "R": primary["R"],
+            }
+            for family, primary in zip(("pool", "sparse"), primary_rows, strict=True)
+        ],
+        "tuning_phase": {
+            "component_gpu_hours": {
+                name: value / 3600.0 for name, value in tuning_components.items()
+            },
+            "total_gpu_hours": tuning_hours,
+            "total_gpu_days": tuning_hours / 24.0,
+            "observed": True,
+        },
+        "eval_phase": {
+            "component_gpu_hours": eval_hours,
+            "total_gpu_hours": eval_total_hours,
+            "total_gpu_days": eval_total_hours / 24.0,
+            "eval_docs": eval_docs,
+        },
+        "combined_gpu_days": combined_days,
+        "uncertainty_gpu_days": {
+            "minus_25_percent": combined_days * (1 - REESTIMATE_RELATIVE_ERROR),
+            "plus_25_percent": combined_days * (1 + REESTIMATE_RELATIVE_ERROR),
+        },
+        "contraction_reassessment": {
+            "trigger_gpu_days": threshold,
+            "already_applied": ["drop_tier_o", "drop_rho_endpoints_1_16_and_1_2"],
+            "additional_contraction_needed": combined_days > threshold,
+            "next_frozen_order_if_needed": ["drop_layer_band_mode", "halve_s_fwd_sequences"],
+        },
+    }
+    return {
+        "schema_version": 2,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "protocol": "MDLM phase0 A1R tuning/eval phase-separated reprojection",
+        "mode": "phase_reprojection_from_w3",
+        "model": grid.get("model"),
+        "arguments": {"eval_docs": eval_docs},
+        "source_report": {
+            "path": str(source_file),
+            "sha256": sha256(source_bytes).hexdigest(),
+        },
+        "w3_grid": {
+            "path": str(w3_file),
+            "sha256": sha256(w3_bytes).hexdigest(),
+        },
+        "unit_prices_seconds": unit_prices,
+        "phase_projection": phase_projection,
     }
 
 
@@ -1292,8 +1670,20 @@ def print_reprojection_summary(report: Mapping[str, Any]) -> None:
         f"\nW1 cost reprojection: {report.get('model')} | "
         f"eval_docs={report['arguments']['eval_docs']} | no measurement"
     )
+    phase = report.get("phase_projection", {})
+    if isinstance(phase, Mapping) and not phase.get("unavailable"):
+        print(
+            "phase-separated A1R projection: "
+            f"tuning={phase['tuning_phase']['total_gpu_days']:.3f}d, "
+            f"eval={phase['eval_phase']['total_gpu_days']:.3f}d, "
+            f"combined={phase['combined_gpu_days']:.3f}d"
+        )
+        print(
+            "additional contraction needed: "
+            f"{phase['contraction_reassessment']['additional_contraction_needed']}"
+        )
     base = report["projection"]["base"]
-    print(f"base: {base['total_gpu_days']:.3f} GPU days")
+    print(f"legacy all-member-grid comparator: {base['total_gpu_days']:.3f} GPU days")
     stages = report["projection"]["degradation"]["ordered_stages"]
     if stages:
         print(f"{'stage':<38} {'GPU days':>10} {'under 17.5d':>13}")
@@ -1360,14 +1750,23 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--eval-docs",
         type=int,
-        default=EVAL_SEQUENCES,
-        help="eval documents used only by the full-grid extrapolation (default: 64)",
+        default=280,
+        help="eval documents used only by extrapolation (A0R default: 280)",
     )
     parser.add_argument(
         "--reproject-from",
         type=Path,
         default=None,
         help="reuse unit prices from an existing JSON and skip all measurement/model loading",
+    )
+    parser.add_argument(
+        "--from-w3",
+        type=Path,
+        default=None,
+        help=(
+            "use a completed W3 grid for observed tuning prices and frozen-representative "
+            "eval extrapolation; --reproject-from defaults to the matching dryrun report"
+        ),
     )
     parser.add_argument(
         "--out",
@@ -1381,13 +1780,51 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.eval_docs < 0:
         parser.error("--eval-docs must be non-negative")
-    if args.reproject_from is None and args.model is None:
-        parser.error("--model is required unless --reproject-from is used")
+    if args.reproject_from is None and args.from_w3 is None and args.model is None:
+        parser.error("--model is required unless --reproject-from or --from-w3 is used")
     return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.from_w3 is not None:
+        w3 = json.loads(args.from_w3.read_text(encoding="utf-8"))
+        model_label = str(w3.get("model") or args.model or "unknown")
+        source = args.reproject_from or Path(
+            f"phase0/data/dryrun_report_{model_label}.json"
+        )
+        report = reproject_phases_from_w3(
+            source,
+            args.from_w3,
+            eval_docs=args.eval_docs,
+        )
+        if args.model is not None and args.model != report.get("model"):
+            raise ValueError(
+                f"--model {args.model!r} does not match W3 model {report.get('model')!r}"
+            )
+        output = args.out or Path(
+            f"phase0/data/dryrun_phase_reprojection_{model_label}_eval{args.eval_docs}.json"
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        phase = report["phase_projection"]
+        print(
+            f"\nW1 phase reprojection from W3: {model_label} | eval_docs={args.eval_docs}"
+        )
+        print(
+            f"tuning={phase['tuning_phase']['total_gpu_days']:.3f} GPU d, "
+            f"eval={phase['eval_phase']['total_gpu_days']:.3f} GPU d, "
+            f"combined={phase['combined_gpu_days']:.3f} GPU d"
+        )
+        print(
+            "additional contraction needed: "
+            f"{phase['contraction_reassessment']['additional_contraction_needed']}"
+        )
+        print(f"\nJSON report: {output}")
+        return 0
     if args.reproject_from is not None:
         report = reproject_from_report(
             args.reproject_from,
