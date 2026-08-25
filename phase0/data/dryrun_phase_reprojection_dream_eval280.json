@@ -1,0 +1,115 @@
+{
+  "arguments": {
+    "eval_docs": 280
+  },
+  "created_at_utc": "2026-08-25T10:10:19.500449+00:00",
+  "mode": "phase_reprojection_from_w3",
+  "model": "dream",
+  "phase_projection": {
+    "combined_gpu_days": 3.7089561917173803,
+    "contraction_reassessment": {
+      "additional_contraction_needed": false,
+      "already_applied": [
+        "drop_tier_o",
+        "drop_rho_endpoints_1_16_and_1_2"
+      ],
+      "next_frozen_order_if_needed": [
+        "drop_layer_band_mode",
+        "halve_s_fwd_sequences"
+      ],
+      "trigger_gpu_days": 17.5
+    },
+    "counts": {
+      "eval": {
+        "base_cell_states": 6160,
+        "documents": 280,
+        "e7_head_limited_conditions": 2,
+        "hooked_forwards": 67760,
+        "metric_pairs": 67760,
+        "random_sparse_null_conditions": 5,
+        "representative_conditions": 4,
+        "teacher_forwards": 6160,
+        "total_hooked_conditions": 11
+      },
+      "tuning": {
+        "configurations_per_model": 26,
+        "documents_per_model": 32,
+        "hooked_forwards": 3328,
+        "metric_pairs": 3328,
+        "models": 1,
+        "official_state_generation_forwards": 4096,
+        "states_per_document": 4,
+        "teacher_forwards": 128
+      }
+    },
+    "eval_phase": {
+      "component_gpu_hours": {
+        "e7_head_limited": 15.531572940630749,
+        "frozen_representatives": 31.063145881261498,
+        "metrics": 0.31364848606729334,
+        "random_sparse_null_5_seed": 22.979696006360832,
+        "rollout": 12.237970094084739,
+        "teacher_cache": 2.759632843354767
+      },
+      "eval_docs": 280,
+      "total_gpu_days": 3.5369027604899945,
+      "total_gpu_hours": 84.88566625175987
+    },
+    "pricing": "W3 observed tuning elapsed/unit prices plus W1 fallback units",
+    "representatives": [
+      {
+        "R": null,
+        "configuration_id": "hybrid_pool__rho_0p125__R_na",
+        "family": "pool",
+        "member": "hybrid_pool"
+      },
+      {
+        "R": 16,
+        "configuration_id": "hybrid_topk__rho_0p125__R_16",
+        "family": "sparse",
+        "member": "hybrid_topk"
+      }
+    ],
+    "schema_version": 1,
+    "tuning_phase": {
+      "component_gpu_hours": {
+        "configuration_grid_observed": 1.9523065851464183,
+        "official_states_plus_teacher_cache_observed": 2.176975764310838
+      },
+      "observed": true,
+      "total_gpu_days": 0.17205343122738567,
+      "total_gpu_hours": 4.129282349457256
+    },
+    "uncertainty_gpu_days": {
+      "minus_25_percent": 2.7817171437880353,
+      "plus_25_percent": 4.636195239646725
+    }
+  },
+  "protocol": "MDLM phase0 A1R tuning/eval phase-separated reprojection",
+  "schema_version": 2,
+  "source_report": {
+    "path": "phase0\\data\\dryrun_report_dream.json",
+    "sha256": "5e64ae288e82e092f68f54215178d5f111f5043257c1e862dc63a1717ea948ca"
+  },
+  "unit_prices_seconds": {
+    "hooked_forward": {
+      "ba_att": 2.8483091318748848,
+      "hybrid_pool": 6.773850374000176,
+      "mean_pool": 2.1152854466249664,
+      "mean_pool_mc": 2.123418547249912,
+      "nystrom": 20.942682188875096,
+      "pulsecol": 2.584764875000019,
+      "random_projection": 2.622602340999947,
+      "sliding_window": 2.6859384942499673,
+      "topk": 3.264343064499826
+    },
+    "metrics": 0.14791789450282522,
+    "profiling_per_layer": 1.1172871529997792,
+    "rollout_per_step": 0.14938928337505786,
+    "teacher_forward": 1.8560998351244962
+  },
+  "w3_grid": {
+    "path": "phase0\\data\\w3_grid_dream.json",
+    "sha256": "37f7ec4c96dfb7028e7e699e435d048164f96e3c489845d25e373cd98dbd843c"
+  }
+}
