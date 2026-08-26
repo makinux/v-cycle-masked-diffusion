@@ -25,7 +25,7 @@ import platform
 import statistics
 import sys
 import time
-from typing import Any, Iterator, Mapping, Sequence
+from typing import Any, Iterator, Mapping, MutableMapping, Sequence
 
 import torch
 from torch import Tensor
@@ -44,6 +44,7 @@ from phase0.src.hooks import NoOpAttentionHook
 from phase0.src.measurement import equally_spaced_indices
 from phase0.src.metrics import logits_metric_suite_torch
 from phase0.src.schedulers import SchedulerOutput
+from phase0.src.trajectory_cache import LazyTrajectoryCache, file_sha256
 from phase0.src.w3 import (
     DEFAULT_MEMBERS,
     PULSECOL_REFRESH_BUDGET,
@@ -342,7 +343,7 @@ def run_states_stage(args: argparse.Namespace, output_path: Path, cache_dir: Pat
             "document_id": str(document_id),
             "trajectory_seed": seed,
             "cache_path": str(cache_path),
-            "cache_sha256": sha256(cache_path.read_bytes()).hexdigest(),
+            "cache_sha256": file_sha256(cache_path),
             "replacement_steps": len(replacement_indices),
             "sampled_states": len(sample_rows),
             "teacher_forward_seconds": teacher_seconds,
@@ -494,35 +495,36 @@ def _torch_load(path: Path) -> dict[str, Any]:
 
 def _load_cached_trajectories(
     cache_index: Mapping[str, Any], cache_dir: Path
-) -> list[dict[str, Any]]:
-    payloads = []
-    for row in cache_index["trajectories"]:
-        path = Path(row.get("cache_path") or _state_cache_path(cache_dir, int(row["trajectory_index"])))
-        if not path.is_file():
-            path = _state_cache_path(cache_dir, int(row["trajectory_index"]))
-        raw = path.read_bytes()
-        if sha256(raw).hexdigest() != row["cache_sha256"]:
-            raise RuntimeError(f"cached trajectory digest mismatch: {path}")
-        payloads.append(_torch_load(path))
-    return payloads
+) -> LazyTrajectoryCache:
+    """Validate the index now; defer every trajectory payload read to ``open``."""
+
+    return LazyTrajectoryCache(
+        cache_index,
+        cache_dir,
+        default_path=_state_cache_path,
+        load_payload=_torch_load,
+        digest_error_label="cached trajectory digest mismatch",
+    )
 
 
-def _profiles(caches: Sequence[Mapping[str, Any]]) -> tuple[CMatchTrajectory, ...]:
-    rows = []
-    for cache in caches:
-        states: Tensor = cache["trajectory_states"]
-        indices = [int(value) for value in cache["replacement_indices"]]
-        mask_id = int(cache["mask_token_id"])
-        masks = tuple(
-            tuple(bool(value) for value in states[index].eq(mask_id).tolist())
-            for index in indices
-        )
-        rows.append(
-            CMatchTrajectory(
-                masked=masks,
-                step_numbers=tuple(index + 1 for index in indices),
+def _profiles(caches: LazyTrajectoryCache) -> tuple[CMatchTrajectory, ...]:
+    rows: list[CMatchTrajectory] = []
+    for cache_position in range(len(caches)):
+        with caches.open(cache_position) as cache:
+            states: Tensor = cache["trajectory_states"]
+            indices = [int(value) for value in cache["replacement_indices"]]
+            mask_id = int(cache["mask_token_id"])
+            masks = tuple(
+                tuple(bool(value) for value in states[index].eq(mask_id).tolist())
+                for index in indices
             )
-        )
+            rows.append(
+                CMatchTrajectory(
+                    masked=masks,
+                    step_numbers=tuple(index + 1 for index in indices),
+                )
+            )
+            del states
     return tuple(rows)
 
 
@@ -541,21 +543,35 @@ def _measure_document(
 ) -> tuple[dict[str, Any], dict[str, float]]:
     hook = W3AccountingHook(member, kwargs, refresh_period=refresh_period)
     hook.reset_trajectory()
-    states: Tensor = cache["trajectory_states"]
+    trajectory_index = int(cache["trajectory_index"])
+    document_id = str(cache["document_id"])
+    trajectory_seed = int(cache["trajectory_seed"])
+    model_name = str(cache["model"])
+    if isinstance(cache, MutableMapping):
+        states: Tensor = cache.pop("trajectory_states")
+        raw_teachers = cache.pop("teacher_logits")
+    else:
+        states = cache["trajectory_states"]
+        raw_teachers = cache["teacher_logits"]
     replacement_steps = [int(value) + 1 for value in cache["replacement_indices"]]
     samples = list(cache["samples"])
-    teachers = list(cache["teacher_logits"])
+    teachers: list[Tensor | None] = (
+        raw_teachers if isinstance(raw_teachers, list) else list(raw_teachers)
+    )
+    del raw_teachers
     sampled_steps = [int(row["official_step"]) for row in samples]
+    if len(samples) != len(teachers):
+        raise RuntimeError("sample and teacher cache lengths differ")
     needed = required_forward_steps(
         member,
         replacement_steps,
         sampled_steps,
         refresh_period=refresh_period,
-        model_name=str(cache["model"]),
+        model_name=model_name,
     )
     sample_by_step = {
-        int(row["official_step"]): (row, teacher)
-        for row, teacher in zip(samples, teachers, strict=True)
+        int(row["official_step"]): (row, teacher_index)
+        for teacher_index, row in enumerate(samples)
     }
     ordinal = {step: index for index, step in enumerate(replacement_steps)}
     kl_parts: list[Tensor] = []
@@ -583,10 +599,15 @@ def _measure_document(
                 support_forwards += 1
                 del logits, state
                 continue
-            sample, teacher_cpu = sample_by_step[official_step]
+            sample, teacher_index = sample_by_step.pop(int(official_step))
             positions: Tensor = sample["measurement_positions"].to(device)
             approximate = logits[0].index_select(0, positions)
+            teacher_cpu = teachers[teacher_index]
+            if teacher_cpu is None:
+                raise RuntimeError("teacher cache entry was consumed more than once")
             teacher = teacher_cpu.to(device)
+            teachers[teacher_index] = None
+            del teacher_cpu
             _sync(device)
             metric_started = time.perf_counter()
             metric = logits_metric_suite_torch(
@@ -599,13 +620,14 @@ def _measure_document(
             kl_parts.append(metric.columns.paired_kl)
             nkl_parts.append(metric.columns.entropy_normalized_kl)
             jaccards.append(float(metric.topk_jaccard.item()))
-            del logits, state, approximate, teacher
+            del logits, state, positions, approximate, teacher
     kl = torch.cat(kl_parts)
     nkl = torch.cat(nkl_parts)
+    del states, teachers
     result = {
-        "trajectory_index": int(cache["trajectory_index"]),
-        "document_id": str(cache["document_id"]),
-        "trajectory_seed": int(cache["trajectory_seed"]),
+        "trajectory_index": trajectory_index,
+        "document_id": document_id,
+        "trajectory_seed": trajectory_seed,
         "replacement_steps": len(replacement_steps),
         "states_measured": len(samples),
         "support_refresh_forwards": support_forwards,
@@ -727,23 +749,29 @@ def run_measure_stage(args: argparse.Namespace, output_path: Path, cache_dir: Pa
             kwargs = approximator_kwargs(
                 config.member, solution.parameters, model_name=args.model
             )
-            for cache in caches:
+            for cache_position in range(len(caches)):
+                index_row = caches.index_row(cache_position)
+                trajectory_index = int(index_row["trajectory_index"])
+                document_id = str(index_row.get("document_id", ""))
                 try:
-                    document, timing = _measure_document(
-                        adapter,
-                        cache,
-                        member=config.member,
-                        kwargs=kwargs,
-                        refresh_period=config.refresh_period,
-                    )
+                    with caches.open(cache_position) as cache:
+                        trajectory_index = int(cache["trajectory_index"])
+                        document_id = str(cache["document_id"])
+                        document, timing = _measure_document(
+                            adapter,
+                            cache,
+                            member=config.member,
+                            kwargs=kwargs,
+                            refresh_period=config.refresh_period,
+                        )
                     documents.append(document)
                     for name, value in timing.items():
                         totals[name] += float(value)
                 except Exception as error:
                     failures.append(
                         {
-                            "trajectory_index": int(cache["trajectory_index"]),
-                            "document_id": str(cache["document_id"]),
+                            "trajectory_index": trajectory_index,
+                            "document_id": document_id,
                             "type": type(error).__name__,
                             "message": str(error)[:2000],
                         }
@@ -826,6 +854,9 @@ def run_measure_stage(args: argparse.Namespace, output_path: Path, cache_dir: Pa
     report["execution"]["measure_stage_finished_at_utc"] = datetime.now(
         timezone.utc
     ).isoformat()
+    report["execution"]["trajectory_cache_peak_resident_payloads"] = (
+        caches.peak_resident_payloads
+    )
     _atomic_json(output_path, report)
     return 0
 

@@ -50,6 +50,7 @@ from phase0.src.flops import (
 from phase0.src.hooks import FunctionalAttentionHook, NoOpAttentionHook
 from phase0.src.measurement import equally_spaced_indices
 from phase0.src.metrics import logits_metric_suite_torch, spearman_rho
+from phase0.src.trajectory_cache import LazyTrajectoryCache, file_sha256
 from phase0.src.w3 import (
     PULSECOL_REFRESH_BUDGET,
     W3AccountingHook,
@@ -417,7 +418,7 @@ def run_states_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a1
             "document_id": document_id,
             "trajectory_seed": STATE_SEED + index,
             "cache_path": str(path),
-            "cache_sha256": sha256(path.read_bytes()).hexdigest(),
+            "cache_sha256": file_sha256(path),
             "replacement_steps": len(payload["replacement_indices"]),
             "sampled_states": len(payload["samples"]),
             "teacher_forward_seconds": payload["teacher_forward_seconds"],
@@ -449,16 +450,18 @@ def run_states_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a1
     return 0
 
 
-def _load_caches(index: Mapping[str, Any], cache_dir: Path) -> list[dict[str, Any]]:
-    payloads = []
-    for row in index["trajectories"]:
-        path = Path(row.get("cache_path") or _cache_path(cache_dir, int(row["trajectory_index"])))
-        if not path.is_file():
-            path = _cache_path(cache_dir, int(row["trajectory_index"]))
-        if sha256(path.read_bytes()).hexdigest() != row["cache_sha256"]:
-            raise RuntimeError(f"eval cache digest mismatch: {path}")
-        payloads.append(_torch_load(path))
-    return payloads
+def _load_caches(
+    index: Mapping[str, Any], cache_dir: Path
+) -> LazyTrajectoryCache:
+    """Validate the index now; defer every trajectory payload read to ``open``."""
+
+    return LazyTrajectoryCache(
+        index,
+        cache_dir,
+        default_path=_cache_path,
+        load_payload=_torch_load,
+        digest_error_label="eval cache digest mismatch",
+    )
 
 
 def _profile(cache: Mapping[str, Any]) -> CMatchTrajectory:
@@ -503,13 +506,25 @@ def _measure_hook_document(
 ) -> dict[str, Any]:
     if hasattr(hook, "reset_trajectory"):
         hook.reset_trajectory()
-    states: Tensor = cache["trajectory_states"]
+    document_id = str(cache["document_id"])
+    trajectory_index = int(cache["trajectory_index"])
+    if isinstance(cache, MutableMapping):
+        states: Tensor = cache.pop("trajectory_states")
+        raw_teachers = cache.pop("teacher_logits")
+    else:
+        states = cache["trajectory_states"]
+        raw_teachers = cache["teacher_logits"]
     samples = list(cache["samples"])
-    teachers = list(cache["teacher_logits"])
+    teachers: list[Tensor | None] = (
+        raw_teachers if isinstance(raw_teachers, list) else list(raw_teachers)
+    )
+    del raw_teachers
     sample_by_step = {
-        int(row["official_step"]): (row, teacher)
-        for row, teacher in zip(samples, teachers, strict=True)
+        int(row["official_step"]): (row, teacher_index)
+        for teacher_index, row in enumerate(samples)
     }
+    if len(samples) != len(teachers):
+        raise RuntimeError("sample and teacher cache lengths differ")
     replacement_steps = [int(value) + 1 for value in cache["replacement_indices"]]
     ordinal = {step: index for index, step in enumerate(replacement_steps)}
     kl_parts: list[Tensor] = []
@@ -535,10 +550,15 @@ def _measure_hook_document(
             if official_step not in sample_by_step:
                 del logits, state
                 continue
-            sample, teacher_cpu = sample_by_step[official_step]
+            sample, teacher_index = sample_by_step.pop(int(official_step))
             positions: Tensor = sample["measurement_positions"].to(device)
             approximate = logits[0].index_select(0, positions)
+            teacher_cpu = teachers[teacher_index]
+            if teacher_cpu is None:
+                raise RuntimeError("teacher cache entry was consumed more than once")
             teacher = teacher_cpu.to(device)
+            teachers[teacher_index] = None
+            del teacher_cpu
             metric = logits_metric_suite_torch(
                 teacher,
                 approximate,
@@ -561,14 +581,15 @@ def _measure_hook_document(
                     "topk_jaccard": jaccard,
                 }
             )
-            del logits, state, approximate, teacher
+            del logits, state, positions, approximate, teacher
     if not kl_parts:
         raise RuntimeError("condition produced no sampled metric forwards")
     all_kl = torch.cat(kl_parts)
     all_nkl = torch.cat(nkl_parts)
+    del states, teachers
     return {
-        "document_id": str(cache["document_id"]),
-        "trajectory_index": int(cache["trajectory_index"]),
+        "document_id": document_id,
+        "trajectory_index": trajectory_index,
         "status": "ok",
         "states_measured": len(state_values),
         "position_count": int(all_kl.numel()),
@@ -870,8 +891,12 @@ def run_measure_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a
         raise RuntimeError("eval measure stage requires CUDA/ROCm on dev187")
     cache_index = _load_cache_index(args, cache_dir)
     caches = _load_caches(cache_index, cache_dir)
-    document_ids = [str(cache["document_id"]) for cache in caches]
-    profiles = [_profile(cache) for cache in caches]
+    document_ids: list[str] = []
+    profiles: list[CMatchTrajectory] = []
+    for cache_position in range(len(caches)):
+        with caches.open(cache_position) as cache:
+            document_ids.append(str(cache["document_id"]))
+            profiles.append(_profile(cache))
     adapter = _load_real_adapter(args.model)
     shape = _model_shape(adapter, args.seq_len)
     frozen, representative_input = _representatives(args.model, args.representatives)
@@ -904,21 +929,32 @@ def run_measure_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a
             )
 
             def measure(index: int, _document_id: str, rep: Mapping[str, Any] = representative) -> Mapping[str, Any]:
-                replacement_steps = [int(value) + 1 for value in caches[index]["replacement_indices"]]
-                sampled_steps = [int(row["official_step"]) for row in caches[index]["samples"]]
-                needed = required_forward_steps(
-                    str(rep["member"]),
-                    replacement_steps,
-                    sampled_steps,
-                    refresh_period=rep.get("R"),
-                    model_name=args.model,
-                )
-                hook = W3AccountingHook(
-                    str(rep["member"]),
-                    approximator_kwargs(str(rep["member"]), rep["parameters"], model_name=args.model),
-                    refresh_period=rep.get("R"),
-                )
-                return _measure_hook_document(adapter, caches[index], hook=hook, needed_steps=needed)
+                with caches.open(index) as cache:
+                    replacement_steps = [
+                        int(value) + 1 for value in cache["replacement_indices"]
+                    ]
+                    sampled_steps = [
+                        int(row["official_step"]) for row in cache["samples"]
+                    ]
+                    needed = required_forward_steps(
+                        str(rep["member"]),
+                        replacement_steps,
+                        sampled_steps,
+                        refresh_period=rep.get("R"),
+                        model_name=args.model,
+                    )
+                    hook = W3AccountingHook(
+                        str(rep["member"]),
+                        approximator_kwargs(
+                            str(rep["member"]),
+                            rep["parameters"],
+                            model_name=args.model,
+                        ),
+                        refresh_period=rep.get("R"),
+                    )
+                    return _measure_hook_document(
+                        adapter, cache, hook=hook, needed_steps=needed
+                    )
 
             resume_document_condition(condition, document_ids, measure, persist)
             dense, approximate, breakdowns = _cost_vectors(representative, shape, profiles, model=args.model)
@@ -974,8 +1010,11 @@ def run_measure_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a
                 APPROXIMATORS["random_sparse_null"],
                 approximator_kwargs={"retained_keys": int(null_solution.value), "seed": seed, "routing": "G-a"},
             )
-            needed = [int(row["official_step"]) for row in caches[index]["samples"]]
-            row = _measure_hook_document(adapter, caches[index], hook=hook, needed_steps=needed)
+            with caches.open(index) as cache:
+                needed = [int(row["official_step"]) for row in cache["samples"]]
+                row = _measure_hook_document(
+                    adapter, cache, hook=hook, needed_steps=needed
+                )
             row["null_seed"] = seed
             return row
 
@@ -1009,19 +1048,33 @@ def run_measure_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a
         )
 
         def measure_e7(index: int, _document_id: str, rep: Mapping[str, Any] = representative) -> Mapping[str, Any]:
-            replacement_steps = [int(value) + 1 for value in caches[index]["replacement_indices"]]
-            sampled_steps = [int(row["official_step"]) for row in caches[index]["samples"]]
-            needed = required_forward_steps(
-                str(rep["member"]), replacement_steps, sampled_steps,
-                refresh_period=rep.get("R"), model_name=args.model,
-            )
-            hook = W3AccountingHook(
-                str(rep["member"]),
-                approximator_kwargs(str(rep["member"]), rep["parameters"], model_name=args.model),
-                refresh_period=rep.get("R"),
-                head_ids=top_heads,
-            )
-            return _measure_hook_document(adapter, caches[index], hook=hook, needed_steps=needed)
+            with caches.open(index) as cache:
+                replacement_steps = [
+                    int(value) + 1 for value in cache["replacement_indices"]
+                ]
+                sampled_steps = [
+                    int(row["official_step"]) for row in cache["samples"]
+                ]
+                needed = required_forward_steps(
+                    str(rep["member"]),
+                    replacement_steps,
+                    sampled_steps,
+                    refresh_period=rep.get("R"),
+                    model_name=args.model,
+                )
+                hook = W3AccountingHook(
+                    str(rep["member"]),
+                    approximator_kwargs(
+                        str(rep["member"]),
+                        rep["parameters"],
+                        model_name=args.model,
+                    ),
+                    refresh_period=rep.get("R"),
+                    head_ids=top_heads,
+                )
+                return _measure_hook_document(
+                    adapter, cache, hook=hook, needed_steps=needed
+                )
 
         resume_document_condition(condition, document_ids, measure_e7, persist)
         condition["finalized_at_utc"] = datetime.now(timezone.utc).isoformat()
@@ -1054,6 +1107,9 @@ def run_measure_stage(args: argparse.Namespace, output: Path, cache_dir: Path, a
     )
     report["execution"]["measure_stage_finished_at_utc"] = datetime.now(timezone.utc).isoformat()
     report["execution"]["measure_stage_wall_seconds_this_invocation"] = time.perf_counter() - started_all
+    report["execution"]["trajectory_cache_peak_resident_payloads"] = (
+        caches.peak_resident_payloads
+    )
     persist()
     print(f"[eval measure] complete analysis_ready={report['analysis_ready']} out={output}", flush=True)
     return 0 if report["analysis_ready"] else 2
