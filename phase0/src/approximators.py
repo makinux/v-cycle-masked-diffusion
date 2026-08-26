@@ -1364,23 +1364,37 @@ def random_sparse_null(
     x = _prepare(q, key, v, key_valid_mask, token_masked)
     hq, lq, lk = x.q.shape[0], x.q.shape[1], x.k.shape[1]
     keep = torch.zeros((hq, lq, lk), dtype=torch.bool, device=x.q.device)
-    generator = torch.Generator(device="cpu").manual_seed(seed)
+    # Generate one random-priority table per KV-head route and select its
+    # lowest priorities.  This is distributionally the same uniform sampling
+    # without replacement as a per-row randperm, but avoids tens of thousands
+    # of Python/CPU randperm calls per layer at L=2048 (the five-seed W4 null
+    # would otherwise be operationally infeasible).  Reproducibility is frozen
+    # per originating tensor device and seed.
+    generator = torch.Generator(device=x.q.device).manual_seed(seed)
     mode_a = routing in {"G-a", "query_head"}
     for kvh in range(x.k.shape[0]):
         members = torch.nonzero(x.head_map == kvh, as_tuple=False).flatten().tolist()
-        candidates = torch.nonzero(x.valid[kvh], as_tuple=False).flatten().cpu()
+        candidates = torch.nonzero(x.valid[kvh], as_tuple=False).flatten()
         take = min(retained_keys, int(candidates.numel()))
         routes = len(members) if mode_a else 1
+        if take == 0 or routes == 0:
+            continue
+        priorities = torch.rand(
+            (routes, lq, candidates.numel()),
+            generator=generator,
+            device=x.q.device,
+            dtype=torch.float32,
+        )
+        local = priorities.topk(take, dim=-1, largest=False, sorted=False).indices
+        chosen = candidates[local]
+        del priorities, local
+        if offset and chosen.numel():
+            chosen = (chosen + offset) % lk
+        chosen_valid = x.valid[kvh, chosen]
         for route in range(routes):
-            for row in range(lq):
-                perm = torch.randperm(candidates.numel(), generator=generator)[:take]
-                chosen = candidates[perm].to(x.q.device)
-                if offset and chosen.numel():
-                    chosen = (chosen + offset) % lk
-                    chosen = chosen[x.valid[kvh, chosen]]
-                targets = [members[route]] if mode_a else members
-                for qh in targets:
-                    keep[qh, row, chosen] = True
+            targets = [members[route]] if mode_a else members
+            for qh in targets:
+                keep[qh].scatter_(1, chosen[route], chosen_valid[route])
     selection = int(keep.sum().item())
     return _apply_sparse(
         x, keep, selection=selection, method="random_sparse_null",

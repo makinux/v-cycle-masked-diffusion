@@ -292,18 +292,34 @@ def model_gate_parameters(
     *,
     margin_coefficient: float = PRIMARY_MARGIN_COEFFICIENT,
     sesoi_coefficient: float = PRIMARY_SESOI_COEFFICIENT,
+    margin_sd_overrides: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Calculate model-specific A0R margins and design alternatives from SDs."""
+    """Calculate model-specific A0R margins and design alternatives from SDs.
+
+    ``margin_sd_overrides`` is the A1R variance-bridge hook.  It changes only
+    the decision margin for named E2/E3/E4 estimands; pilot covariance and the
+    frozen pilot-anchored design alternatives remain unchanged.
+    """
 
     if margin_coefficient <= 0 or sesoi_coefficient <= 0:
         raise ValueError("margin and SESOI coefficients must be positive")
     sd = {name: float(structure["sd"][name]) for name in ESTIMANDS}
+    margin_sd = dict(sd)
+    overrides = dict(margin_sd_overrides or {})
+    unknown = set(overrides) - {"E2", "E3", "E4"}
+    if unknown:
+        raise ValueError(f"margin SD overrides are unsupported for {sorted(unknown)}")
+    for name, value in overrides.items():
+        numeric = float(value)
+        if not math.isfinite(numeric) or numeric <= 0:
+            raise ValueError("margin SD overrides must be finite and positive")
+        margin_sd[name] = numeric
     margins = np.asarray(
         (
             0.0,
-            margin_coefficient * sd["E2"],
-            margin_coefficient * sd["E3"],
-            -E4_NI_COEFFICIENT * sd["E4"],
+            margin_coefficient * margin_sd["E2"],
+            margin_coefficient * margin_sd["E3"],
+            -E4_NI_COEFFICIENT * margin_sd["E4"],
             SECONDARY_MARGINS["E5"],
             SECONDARY_MARGINS["E6"],
             SECONDARY_MARGINS["E7"],
@@ -674,6 +690,7 @@ def simulate_power(
     seed: int = SIMULATION_SEED,
     margin_coefficient: float = PRIMARY_MARGIN_COEFFICIENT,
     sesoi_coefficient: float = PRIMARY_SESOI_COEFFICIENT,
+    margin_sd_overrides: Mapping[str, Mapping[str, float]] | None = None,
 ) -> list[dict[str, Any]]:
     """Run both sealed-map orientations and return their G0-core worst case."""
 
@@ -684,6 +701,7 @@ def simulate_power(
         iterations=iterations,
         bootstrap_resamples=bootstrap_resamples,
         seed=seed,
+        margin_sd_overrides=margin_sd_overrides,
     )
     return grid[_parameter_key(margin_coefficient, sesoi_coefficient)]
 
@@ -716,6 +734,7 @@ def _simulate_parameter_grid(
     iterations: int = 2_000,
     bootstrap_resamples: int = BOOTSTRAP_RESAMPLES,
     seed: int = SIMULATION_SEED,
+    margin_sd_overrides: Mapping[str, Mapping[str, float]] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """Shared-random-number simulation for one or more margin/SESOI pairs."""
 
@@ -757,6 +776,7 @@ def _simulate_parameter_grid(
                         structures[model],
                         margin_coefficient=margin_coefficient,
                         sesoi_coefficient=sesoi_coefficient,
+                        margin_sd_overrides=(margin_sd_overrides or {}).get(model),
                     )
                     # E5/E6/E7 locations are already embedded by the document
                     # simulator; only the core alternatives are added here.

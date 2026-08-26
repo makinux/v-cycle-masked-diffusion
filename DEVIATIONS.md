@@ -122,3 +122,21 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     in-band steps (~0.42 floor), and Nystrom's L x L AV is inherent (~0.50).
     Those three remain infeasible at rho=1/8 and that is reported as a finding.
     The LLaDA measure stage is re-run in full for clean provenance.
+16. **A1R bridge/eval sequence-length reconciliation (2026-08-26).** Items 2
+    and 9 retained the earlier plan in which LLaDA's confirmatory bridge/eval
+    cell was L=4096.  The measurements that actually anchor the A0R margins —
+    W2 pilot and the W3 representative grid — were both run at **L=2048 for
+    both models** (item 11 / W3 execution record).  To avoid transferring an
+    L=2048 pilot SD margin across sequence length, the A1R C-match variance
+    bridge and W4 eval therefore also use **L=2048 as the main decision cell
+    for both LLaDA and Dream**.  Any LLaDA L=4096 run is exploratory and cannot
+    enter the confirmatory decision.  This entry supersedes only the primary
+    length statements in items 2 and 9; all frozen estimands, C-match budget,
+    representatives, margins, bridge band, and split rules are unchanged.
+17. **A1R bridge tuning-document overlap (2026-08-26).** The tuning split has
+    exactly 32 documents and W3 used all 32, so selecting 12 bridge documents
+    disjoint from W3 is impossible.  The bridge deterministically takes the
+    lexicographically first 12 tuning IDs.  The overlap is accepted because
+    this direction-blind bridge estimates document-scale variance rather than
+    a signed location effect.  Only arm-reversal-invariant SDs, SD bootstrap
+    intervals, absolute arm correlations, and missing rates are published.

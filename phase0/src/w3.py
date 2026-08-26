@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Collection, Mapping, Sequence
 
 import torch
 from torch import Tensor
@@ -145,11 +145,21 @@ class W3AccountingHook(AttentionReplacementHook):
         kwargs: Mapping[str, Any],
         *,
         refresh_period: int | None,
+        head_ids: Collection[tuple[int, int]] | None = None,
     ) -> None:
         super().__init__()
         self.member = member
         self.kwargs = dict(kwargs)
         self.refresh_period = refresh_period
+        self.head_ids = (
+            None
+            if head_ids is None
+            else frozenset((int(layer), int(head)) for layer, head in head_ids)
+        )
+        if self.head_ids is not None and any(
+            layer < 0 or head < 0 for layer, head in self.head_ids
+        ):
+            raise ValueError("head_ids must contain nonnegative (layer, head) pairs")
         self._replacement_ordinal = 0
         self._official_step = 1
         self._states: dict[
@@ -191,6 +201,10 @@ class W3AccountingHook(AttentionReplacementHook):
     ) -> Tensor:
         if q is None or k is None or v is None:
             raise ValueError("W3 replacement requires Q/K/V")
+        if self.head_ids is not None and not any(
+            layer == int(context.layer) for layer, _ in self.head_ids
+        ):
+            return dense_output
         batch = dense_output.shape[0]
         outputs: list[Tensor] = []
         approximator = APPROXIMATORS[self.member]
@@ -246,6 +260,23 @@ class W3AccountingHook(AttentionReplacementHook):
         replacement = outputs[0].unsqueeze(0) if batch == 1 else torch.stack(outputs)
         if replacement.shape != dense_output.shape or replacement.dtype != v.dtype:
             raise ValueError("W3 approximator output violates the adapter contract")
+        if self.head_ids is not None:
+            selected_heads = sorted(
+                head for layer, head in self.head_ids if layer == int(context.layer)
+            )
+            if not selected_heads:
+                return dense_output
+            if selected_heads[-1] >= dense_output.shape[1]:
+                raise ValueError("head_ids contains a query head outside the model layer")
+            selected = torch.zeros(
+                (dense_output.shape[1],),
+                dtype=torch.bool,
+                device=dense_output.device,
+            )
+            selected[selected_heads] = True
+            replacement = torch.where(
+                selected[None, :, None, None], replacement, dense_output
+            )
         return replacement
 
 
