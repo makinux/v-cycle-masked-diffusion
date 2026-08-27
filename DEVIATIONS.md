@@ -140,3 +140,11 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     this direction-blind bridge estimates document-scale variance rather than
     a signed location effect.  Only arm-reversal-invariant SDs, SD bootstrap
     intervals, absolute arm correlations, and missing rates are published.
+18. **Null family missing from the approximator registry (2026-08-27).** The W4
+    eval measured all 5 random-sparse-null seeds as instant failures
+    (`KeyError: 'random_sparse_null'`) because the null callables existed and
+    were known to the FLOPs model but were never added to `APPROXIMATORS`, which
+    `w4_eval` uses for name resolution. E2/E3/E4/E7 were unaffected; only E1-P
+    became unavailable. The registry now exposes all four nulls, a regression
+    test asserts every name `w4_eval` resolves is present, and the null
+    conditions are re-measured for both models. No frozen definition changed.

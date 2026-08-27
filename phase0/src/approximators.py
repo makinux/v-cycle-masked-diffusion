@@ -1523,4 +1523,11 @@ APPROXIMATORS = {
     "ba_att": ba_att,
     "pulsecol": pulsecol,
     "hybrid_topk": hybrid_topk,
+    # null 族(E1-P の床、および F の感度分析で使用)。flops.py は以前からこれらの
+    # 名前を知っていたが registry に無く、w4_eval の APPROXIMATORS 参照が KeyError に
+    # なっていた(2026-08-27 の eval で null 900 件が全滅した原因)。
+    "random_sparse_null": random_sparse_null,
+    "uniform_null": uniform_null,
+    "mean_pattern_null": mean_pattern_null,
+    "position_shuffle_null": position_shuffle_null,
 }

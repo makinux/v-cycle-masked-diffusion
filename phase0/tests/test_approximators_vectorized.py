@@ -189,3 +189,20 @@ def test_empty_key_groups_are_zero_and_match_all_references() -> None:
         assert torch.count_nonzero(actual.output) == 0
         assert torch.count_nonzero(actual.weights) == 0
 
+
+
+def test_registry_exposes_every_member_w4_eval_requests():
+    """w4_eval が名前で引く全メンバー(null 族を含む)が registry にあること。
+
+    2026-08-27 の eval で `APPROXIMATORS["random_sparse_null"]` が KeyError となり
+    E1-P 用の null 測定 900 件が全滅した。名前解決の回帰を防ぐ。
+    """
+    from phase0.src.approximators import APPROXIMATORS
+
+    required = {
+        "mean_pool", "mean_pool_mc", "nystrom", "hybrid_pool", "random_projection",
+        "sliding_window", "topk", "ba_att", "pulsecol", "hybrid_topk",
+        "random_sparse_null", "uniform_null", "mean_pattern_null", "position_shuffle_null",
+    }
+    missing = sorted(required - set(APPROXIMATORS))
+    assert not missing, f"registry is missing: {missing}"
