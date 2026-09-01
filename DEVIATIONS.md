@@ -44,9 +44,21 @@ pilot location estimates are not used as design alternatives.
    sampling unit.
 8. **Bootstrap implementation.** The frozen B=10,000 cluster-bootstrap index
    draws are compressed to counts of their two central order-statistic indices.
-   Endpoint and centered-tail decisions are numerically equivalent to
-   materializing every resampled document median; this is an optimization, not
-   a statistical approximation.
+   As a *marginal* bootstrap this is exact, not an approximation: the plan takes
+   the central order statistics of the index draws and applies them to the
+   sorted values, and in sorted order the value rank equals the index rank, so
+   the compressed support expanded by its counts is multiset-identical to
+   materializing every resampled median.
+   **Corrected 2026-09-01 (adversarial panel).** The original wording -
+   "numerically equivalent to materializing every resampled document median" -
+   overclaimed in two ways. (a) It is equivalent to applying the draws to the
+   *sorted* values, not to applying the same seed's draws in original document
+   order; those differ realization by realization (LLaDA E4 endpoint tail:
+   0.0022 compressed and sorted-applied, 0.0014 in original document order).
+   (b) Reusing one plan across estimands does **not** jointly resample the same
+   document clusters across estimands, so the procedure is not a joint cluster
+   bootstrap. Neither point changes any decision: Holm consumes only marginal
+   p-values, and every core verdict is unchanged under both realizations.
 
 The machine-readable forms of these entries are emitted in the pilot JSON
 `ASSUMPTIONS`/`CONVENTIONS` and in `neval_report.json`.
@@ -73,6 +85,9 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     digests remain unchanged. Runtime failures use the preregistered floor:
     continue at completed `n>=256` (measured simulation power 0.879 at n=256)
     and report every failure; stop below 256.
+11. *(Numbering gap, not a removed entry: the file jumped from 10 to 12 when it
+    was first written. No item 11 has ever existed in any commit; verifiable with
+    `git log -p -- DEVIATIONS.md`.)*
 12. **A1 head-importance sampling split (2026-08-24).** The dev187 probe measured
     22.7 s per B=8 head batch for LLaDA at L=2048, i.e. 48 min per state for the
     full 1024-head ranking (13 h for 16 states). Because the ranking stage cost
@@ -94,8 +109,14 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     not depend on running the tail. Dream's official generate is untruncated.
     (b) Representative selection runs at the main budget point rho=1/8 only.
     The same selected members are re-solved at rho=1/4 for the sensitivity
-    point; the family membership is not re-selected per budget point. This is
-    recorded in representatives.json.
+    point; the family membership is not re-selected per budget point. ~~This is
+    recorded in representatives.json.~~
+    **Corrected 2026-09-01 (adversarial panel): the final sentence was false.**
+    `representatives.json` contains no rho=0.25 entry at all (`primary_rho` is
+    0.125 and the string "0.25"/"0p25" does not occur), and both W3 grids ran
+    with `arguments.rho = [0.125]`. The rho=1/4 sensitivity point was never
+    re-solved and never measured. It remains registered and unexecuted; see
+    item 22.
 14. **Dream early stop is inert on the frozen revision (2026-08-25).** The
     frozen Dream revision `ebb8da7fc21b8dccf8d53de7579d20410604208e` predates
     `generation_tokens_hook_func`; the kwarg is silently ignored (measured: 0
@@ -119,9 +140,23 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     semantics are unchanged. Legitimately charged dense-scale costs are kept:
     top-k style selection must compute all QK scores (hybrid_topk R=1 ~0.53,
     R=16 ~0.125), PulseCol's official refresh runs dense attention on 11 of 26
-    in-band steps (~0.42 floor), and Nystrom's L x L AV is inherent (~0.50).
+    in-band steps (~0.42 floor), and ~~Nystrom's L x L AV is inherent (~0.50)~~.
     Those three remain infeasible at rho=1/8 and that is reported as a finding.
     The LLaDA measure stage is re-run in full for clean provenance.
+    **Corrected 2026-09-01 (adversarial panel): "Nystrom's L x L AV is
+    inherent" is wrong.** The charge is faithful to *this implementation* -
+    `approximators.py` materializes `approx = bmm(bridge, c).clamp_min(0)`, an
+    L x L matrix, row-normalizes it and then runs a dense L x L * L x d mix, and
+    `flops.py` charges the matching `2*d*hq*l*l` term, which does not depend on
+    `m` and so floors the ratio near 0.496 for every landmark count. Standard
+    Nystrom associates to the right - `A @ (pinv(B) @ (C @ V))`, with row sums
+    from `A @ (pinv(B) @ (C @ 1))` - and has no L^2 term at all. The L^2 comes
+    from the `clamp_min(0)` plus row-renormalization stabilization, not from the
+    method. This matters because Nystrom is the pool-family member that most
+    directly embodies the low-rank hypothesis under test, and it was therefore
+    never measured in either model, while the sparse family's best member
+    (`hybrid_topk` R=16) survived its own exclusions. Whether the clamp is
+    actually necessary is being measured; see item 22.
 16. **A1R bridge/eval sequence-length reconciliation (2026-08-26).** Items 2
     and 9 retained the earlier plan in which LLaDA's confirmatory bridge/eval
     cell was L=4096.  The measurements that actually anchor the A0R margins —
@@ -174,3 +209,87 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     凍結点であり eval 開始前である `bece69e` に対して、**遡及付与である旨を
     注釈本文に明記した上で**付与した。タグの作成日時(2026-09-01)は凍結日時
     ではない。凍結された margin・n_eval・判定規則は一切変更していない。
+21. **Estimand aggregation deviates from the registered wording (2026-09-01,
+    adversarial panel).** Two separate order-of-aggregation mismatches were
+    found between the protocol text and `w4_eval.py`.
+    (a) **E1-P/E2/E3.** The protocol defines the chain as "位置ペア ΔKL → 文書内
+    中央値 → 文書間中央値" (per-position-pair delta first), and A0R-6.2-1 defines
+    E2/E3 as the `sparse − pool` *error*. The implementation instead reduces each
+    arm's per-position KL to a within-document median (`position_pair_kl_median`)
+    and differences those medians (`w4_eval.py:838-840`); in general
+    `median(A) − median(B) != median(A − B)`. The per-position KL vectors are not
+    persisted, so the registered estimand **cannot be recomputed from the
+    artifacts** — only a re-run (~10 GPU hours) would recover it. The coarsest
+    reconstructible substitute, differencing at the state level first, was
+    computed: LLaDA E2 −0.69896 (upper 95% −0.64072), E3 −0.10260 (−0.09607);
+    Dream E2 −0.27351 (−0.25077), E3 −0.04084 (−0.03664). All 720 document values
+    are negative under both constructions, so the direction and the S2 verdict
+    are unchanged. Per the owner's decision of 2026-09-01 the re-run is not
+    performed.
+    (b) **E4.** The last protocol revision that states the E4 within-document
+    aggregation is `deab61b` section 6.2: `J_pool − J_sparse (文書内平均 → 文書間
+    中央値)`, a within-document **mean**. No later revision withdraws it. The
+    implementation takes each arm's within-document **median** over the four
+    states and differences those. Because the mean is linear the registered form
+    is unambiguous, and under it **LLaDA E4 becomes −0.166667 (one-sided 95%
+    lower −0.166667) and FAILS**; Dream also fails. The single core pass in the
+    original D2 memo was therefore produced by an unregistered aggregation
+    change. Under the registered aggregation **all eight core decisions fail**.
+    `w5_decide.py` now reports both constructions.
+22. **Registered but unexecuted measurements (2026-09-01, adversarial panel).**
+    The phase-0 deliverables are incomplete against the registration, and some
+    omissions had no deviation record until now.
+    - **rho=1/4 sensitivity point.** Registered in section 4.2 and the annex-A
+      contraction (which removed only the endpoints {1/16, 1/2}). Never solved,
+      never measured; see the correction to item 13(b).
+    - **M3.5 (arm-P/S/T) and M4 (band rollout, cumulative KL, reverse-band
+      control = E6).** Section 9 schedules both for W4. Neither was implemented;
+      `w4_eval` returns E6 as a literal `not_measured_deferred_band_rollout`. No
+      prior deviation entry recorded this.
+    - **4-null sensitivity for F (section 5, M2).** Only `random_sparse_null` was
+      measured. `uniform_null`, `mean_pattern_null` and `position_shuffle_null`
+      exist in `approximators.py` but not in `flops.py`; being dense-family
+      baselines they need no I-match solve, so the omission was not forced.
+    - **E5.** `w4_eval.compute_eval_estimands` returns
+      `range_requirements_met: False` and its reasons as *literals*, not from the
+      data: E5 was guaranteed indeterminate before the run. A1R nevertheless
+      re-registered the `> 0.30` secondary threshold, which is operationally
+      vacuous.
+    A follow-up exploratory measurement (`w6_followup.py`, explicitly
+    non-confirmatory) covers three of these: whether the Nystrom `clamp_min(0)`
+    is necessary (item 15), the pool `(g, w)` frontier at rho=1/8, and a reduced
+    4-null sensitivity. G0-core is frozen and is not reopened by any of it.
+23. **A1R power re-simulation does not reflect the variance bridge (2026-09-01,
+    adversarial panel; independently reproduced).** `a1r_decide.py` passes the
+    bridge SDs to `simulate_power` as `margin_sd_overrides`, and
+    `w2_neval.model_gate_parameters` documents that this changes the decision
+    margin *only* — the pilot covariance and the pilot-anchored design
+    alternatives are left untouched. The A1R re-simulation therefore drew data
+    with pilot variance while testing against bridge-anchored margins. All six
+    overrides moved power upward (E2/E3 have `SD_bridge/SD_pilot < 1`, so their
+    margins shrank against unchanged noise; E4 has the ratio > 1, so its
+    non-inferiority width widened — Dream E4's ratio is 9.18). Rescaling the
+    covariance diagonal to the bridge SDs with correlations preserved gives
+    worst-case conjunction power at n=180 of **0.627** (vs the registered 0.935);
+    with noise at the observed eval SDs it is 0.678, and fully self-consistent
+    0.573. The minimum n reaching 0.80 returns to **224**, hence
+    `n_eval = 280` — exactly what A1 had registered *before* the bridge
+    (`neval_report.json`: `minimum_candidate_n` 224, `n_eval` 280). The net
+    effect of the A1R branch was therefore to cut the required sample by 36% by
+    moving margins alone. Consequence: the A0R completion floor of 256 is the
+    coherent constraint, the executed n=180 does not meet it, and the study
+    cannot be described as an adequately powered confirmatory test. This does
+    **not** touch the S2 verdict: a power shortfall is a false-negative risk,
+    while E2/E3 are negative in 180/180 documents in both models at 1.57–2.21
+    eval SD opposite to the design alternative. Supersedes the "both readings"
+    framing of item 19, which is retained as history.
+24. **Post-hoc rules introduced by the D2 decision script (2026-09-01).** The
+    `ci_one_sided_95_upper < 0` criterion used to describe the S2 direction, the
+    `S2_weak` label, and the scenario precedence list first appear in
+    `w5_decide.py`; none is a pre-registered reverse-direction test and none
+    carries multiplicity control. The S2 label itself is unaffected — it follows
+    from the registered E2/E3 failure rule. Likewise the E4 non-inferiority
+    coefficient sweep {0.25, 0.35} is exploratory: A0R-6.0-4 fixed the E4 0.30
+    coefficient and the true difference 0 for that table. `w5_decide.py` now
+    carries a `RULE_PROVENANCE` block separating registered from post-hoc rules,
+    and the D2 memo prints it.

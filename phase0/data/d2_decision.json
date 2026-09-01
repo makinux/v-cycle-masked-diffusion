@@ -1,14 +1,16 @@
 {
   "schema_version": 1,
   "protocol": "phase0-prereg-A0R/A1R confirmatory G0-core decision (D2)",
-  "created_at_utc": "2026-09-01T00:34:41.700884+00:00",
+  "created_at_utc": "2026-09-01T02:05:52.540593+00:00",
   "claim_scope": {
     "intervention": "training-free retrofit (no fine-tuning, frozen checkpoints)",
-    "budget_match": "C-match, rho = 1/8",
+    "budget_match": "C-match, rho = 1/8 (the only budget point executed; rho = 1/4 is registered but was not run)",
     "band": "high band only (mask ratio 0.95-0.75)",
     "sequence_length": 2048,
     "reference_steps": "T_ref = 128 in-band steps",
-    "note": "every verdict below is conditional on these four constraints; no claim is made outside them"
+    "arms": "hybrid_pool(g=16, w=128) versus hybrid_topk(k=58, w=128, R=16) -- ONE point of the pool geometry plane. flops.py::_c_match_candidates hardcodes the pool window to int(rho*L//2) = 128 and solves only g, and W3 searched member x R at rho = 0.125 only, so the (g, w) plane was never explored",
+    "unmeasured_pool_member": "nystrom -- the member that most directly embodies the low-rank hypothesis -- is recorded infeasible at rho = 1/8 in both W3 grids, because the cost model charges a dense L x L AV term that does not depend on m. See DEVIATIONS",
+    "note": "every verdict below is conditional on these constraints. In particular no claim is made about the pool family as such, only about the frozen representative"
   },
   "frozen_rules": {
     "core_family": [
@@ -20,7 +22,7 @@
     "gate": "G0-core = E1-P and E2 and E3 and E4",
     "multiplicity": "Holm step-down over the four core tests within each model, alpha = 0.05",
     "conjunction": "all eight core decisions (two models x four estimands) must pass",
-    "interval": "one-sided percentile document-cluster bootstrap endpoint, B = 10,000, fixed seed",
+    "interval": "one-sided percentile document-cluster bootstrap endpoint, B = 10,000, fixed seed. The operative rule is the CONJUNCTION of two components -- centered p <= critical AND endpoint tail < critical -- not a bare interval endpoint; its realised size under a continuous null is about 0.036, i.e. conservative relative to alpha",
     "aggregation": "document median of per-document values",
     "sign_convention": "positive is pool benefit (benefit-oriented normalisation, A0R-6.2)",
     "secondary": "E5/E6/E7 are reported with estimates, intervals and status but cannot block or unblock G0-core",
@@ -66,10 +68,10 @@
     "numpy": "2.4.6",
     "device": "cpu",
     "git": {
-      "commit": "22ee0fa1c644dc04e341dd17f460d8e5a775c14a",
+      "commit": "a756e265d027c1721442b7e1b6865e467716ebcb",
       "dirty": true
     },
-    "script_sha256": "fbada16bc715ecb8db82c314de87aff27ec18cd92ed9f8b35cd7e072bef0b644"
+    "script_sha256": "0726aed4ad532e38dfd5005069acad819edbf91d6dc8c836085acdc6781a2b9d"
   },
   "models": {
     "llada": {
@@ -209,6 +211,83 @@
           "E3": 0.004259478865530878,
           "E4": -0.10187633525319428
         }
+      },
+      "e4_aggregation_audit": {
+        "registered_aggregation": {
+          "specification": "within-document mean of state differences, then between-document median",
+          "source": "deab61b protocol section 6.2",
+          "status": "measured",
+          "documents_valid": 180,
+          "estimate_document_median": -0.1666666641831398,
+          "margin": -0.10187633525319428,
+          "direction": "lower",
+          "ci_one_sided_95_lower": -0.1666666641831398,
+          "ci_one_sided_95_upper": -0.0833333358168602,
+          "ci_two_sided_95": [
+            -0.1666666641831398,
+            -0.0833333358168602
+          ],
+          "bootstrap_p_value": 1.0,
+          "endpoint_tail_probability": 0.7018,
+          "passed_unadjusted": false,
+          "bootstrap_resamples": 10000
+        },
+        "shipped_aggregation": {
+          "specification": "per-arm within-document median over states, then difference",
+          "source": "w4_eval.py:598,840 (not registered)",
+          "estimate_document_median": 0.0
+        },
+        "verdicts_agree": false,
+        "measurement_resolution": {
+          "transferred_tokens_per_step_K": 2,
+          "derivation": "GEN_LENGTH 256 / T_ref 128",
+          "state_level_jaccard_support": [
+            0.0,
+            0.3333333432674408,
+            1.0
+          ],
+          "document_value_lattice_step": 0.16666666666666666,
+          "note": "with K = 2 a state-level Jaccard can only be 0, 1/3 or 1; the document median therefore sits on a 1/6 lattice and the registered delta_J sensitivity values {0.03, 0.05, 0.10} all fall inside the single gap (-1/6, 0), so that sensitivity analysis was determined before any data were seen"
+        },
+        "pairwise_state_difference": {
+          "n": 720,
+          "mean": -0.11805555447936059,
+          "median": 0.0,
+          "fraction_negative": 0.26805555555555555,
+          "note": "the mean shows pool is genuinely worse at preserving the decided set; the median estimand cannot see it"
+        }
+      },
+      "accounting_disclosure": {
+        "pool": {
+          "condition_id": "representative:pool:primary:hybrid_pool__rho_0p125__R_na",
+          "parameters": {
+            "g": 16,
+            "w": 128
+          },
+          "budget_accounting": "C-match",
+          "cell_total_flops_ratio": 0.12281280790583539
+        },
+        "sparse": {
+          "condition_id": "representative:sparse:primary:hybrid_topk__rho_0p125__R_16",
+          "parameters": {
+            "k": 58,
+            "w": 128
+          },
+          "budget_accounting": "C-match",
+          "cell_total_flops_ratio": 0.12483377659574468
+        },
+        "random_sparse_null": {
+          "budget_accounting": "I-match",
+          "retained_keys_per_query": 256,
+          "rho": 0.125
+        },
+        "retained_interactions_per_query_L2048_rho_0p125": {
+          "random_sparse_null": 256,
+          "hybrid_pool_g16_w128": 248,
+          "hybrid_topk_k58_w128": 186,
+          "source": "phase0.src.flops.interaction_count"
+        },
+        "reading": "the pool representative retains 96.9% of the null's interactions (near I-match) and 33% MORE than the sparse representative at essentially equal total FLOPs, so the accounting does not disadvantage pooling; the one accounting asymmetry that does run against the pool family is the exclusion of nystrom, recorded in DEVIATIONS"
       },
       "secondary": {
         "E5": {
@@ -419,7 +498,13 @@
             "E3": false,
             "E4": true
           },
-          "g0_core_pass": false
+          "g0_core_pass": false,
+          "registration": {
+            "E2": "registered (A0R-6.0-4 coefficient sensitivity {0.10, 0.15, 0.20})",
+            "E3": "registered (A0R-6.0-4)",
+            "E4": "EXPLORATORY -- A0R-6.0-4 fixed the E4 0.30 coefficient and the true difference 0 for this table, so the {0.25, 0.35} sweep is disclosure beyond the registration, not a registered sensitivity"
+          },
+          "e4_caveat": "the E4 sweep is uninformative by construction: the document values sit on a 1/6 lattice whose only gap below zero is (-1/6, 0), so every coefficient that lands in that gap returns the same verdict"
         },
         "E2=0.2/E3=0.2/E4=0.35": {
           "coefficients": {
@@ -438,7 +523,13 @@
             "E3": false,
             "E4": true
           },
-          "g0_core_pass": false
+          "g0_core_pass": false,
+          "registration": {
+            "E2": "registered (A0R-6.0-4 coefficient sensitivity {0.10, 0.15, 0.20})",
+            "E3": "registered (A0R-6.0-4)",
+            "E4": "EXPLORATORY -- A0R-6.0-4 fixed the E4 0.30 coefficient and the true difference 0 for this table, so the {0.25, 0.35} sweep is disclosure beyond the registration, not a registered sensitivity"
+          },
+          "e4_caveat": "the E4 sweep is uninformative by construction: the document values sit on a 1/6 lattice whose only gap below zero is (-1/6, 0), so every coefficient that lands in that gap returns the same verdict"
         }
       },
       "budget_audit": {
@@ -719,6 +810,83 @@
           "E4": -0.07525210046365345
         }
       },
+      "e4_aggregation_audit": {
+        "registered_aggregation": {
+          "specification": "within-document mean of state differences, then between-document median",
+          "source": "deab61b protocol section 6.2",
+          "status": "measured",
+          "documents_valid": 180,
+          "estimate_document_median": -0.1666666641831398,
+          "margin": -0.07525210046365345,
+          "direction": "lower",
+          "ci_one_sided_95_lower": -0.25,
+          "ci_one_sided_95_upper": -0.1666666641831398,
+          "ci_two_sided_95": [
+            -0.25,
+            -0.1666666641831398
+          ],
+          "bootstrap_p_value": 0.9998000199980002,
+          "endpoint_tail_probability": 1.0,
+          "passed_unadjusted": false,
+          "bootstrap_resamples": 10000
+        },
+        "shipped_aggregation": {
+          "specification": "per-arm within-document median over states, then difference",
+          "source": "w4_eval.py:598,840 (not registered)",
+          "estimate_document_median": -0.3333333283662796
+        },
+        "verdicts_agree": true,
+        "measurement_resolution": {
+          "transferred_tokens_per_step_K": 2,
+          "derivation": "GEN_LENGTH 256 / T_ref 128",
+          "state_level_jaccard_support": [
+            0.0,
+            0.3333333432674408,
+            1.0
+          ],
+          "document_value_lattice_step": 0.16666666666666666,
+          "note": "with K = 2 a state-level Jaccard can only be 0, 1/3 or 1; the document median therefore sits on a 1/6 lattice and the registered delta_J sensitivity values {0.03, 0.05, 0.10} all fall inside the single gap (-1/6, 0), so that sensitivity analysis was determined before any data were seen"
+        },
+        "pairwise_state_difference": {
+          "n": 720,
+          "mean": -0.2157407392230299,
+          "median": 0.0,
+          "fraction_negative": 0.3902777777777778,
+          "note": "the mean shows pool is genuinely worse at preserving the decided set; the median estimand cannot see it"
+        }
+      },
+      "accounting_disclosure": {
+        "pool": {
+          "condition_id": "representative:pool:primary:hybrid_pool__rho_0p125__R_na",
+          "parameters": {
+            "g": 16,
+            "w": 128
+          },
+          "budget_accounting": "C-match",
+          "cell_total_flops_ratio": 0.12281280790583539
+        },
+        "sparse": {
+          "condition_id": "representative:sparse:primary:hybrid_topk__rho_0p125__R_16",
+          "parameters": {
+            "k": 58,
+            "w": 128
+          },
+          "budget_accounting": "C-match",
+          "cell_total_flops_ratio": 0.12483377659574468
+        },
+        "random_sparse_null": {
+          "budget_accounting": "I-match",
+          "retained_keys_per_query": 256,
+          "rho": 0.125
+        },
+        "retained_interactions_per_query_L2048_rho_0p125": {
+          "random_sparse_null": 256,
+          "hybrid_pool_g16_w128": 248,
+          "hybrid_topk_k58_w128": 186,
+          "source": "phase0.src.flops.interaction_count"
+        },
+        "reading": "the pool representative retains 96.9% of the null's interactions (near I-match) and 33% MORE than the sparse representative at essentially equal total FLOPs, so the accounting does not disadvantage pooling; the one accounting asymmetry that does run against the pool family is the exclusion of nystrom, recorded in DEVIATIONS"
+      },
       "secondary": {
         "E5": {
           "status": "indeterminate_range_requirements",
@@ -928,7 +1096,13 @@
             "E3": false,
             "E4": false
           },
-          "g0_core_pass": false
+          "g0_core_pass": false,
+          "registration": {
+            "E2": "registered (A0R-6.0-4 coefficient sensitivity {0.10, 0.15, 0.20})",
+            "E3": "registered (A0R-6.0-4)",
+            "E4": "EXPLORATORY -- A0R-6.0-4 fixed the E4 0.30 coefficient and the true difference 0 for this table, so the {0.25, 0.35} sweep is disclosure beyond the registration, not a registered sensitivity"
+          },
+          "e4_caveat": "the E4 sweep is uninformative by construction: the document values sit on a 1/6 lattice whose only gap below zero is (-1/6, 0), so every coefficient that lands in that gap returns the same verdict"
         },
         "E2=0.2/E3=0.2/E4=0.35": {
           "coefficients": {
@@ -947,7 +1121,13 @@
             "E3": false,
             "E4": false
           },
-          "g0_core_pass": false
+          "g0_core_pass": false,
+          "registration": {
+            "E2": "registered (A0R-6.0-4 coefficient sensitivity {0.10, 0.15, 0.20})",
+            "E3": "registered (A0R-6.0-4)",
+            "E4": "EXPLORATORY -- A0R-6.0-4 fixed the E4 0.30 coefficient and the true difference 0 for this table, so the {0.25, 0.35} sweep is disclosure beyond the registration, not a registered sensitivity"
+          },
+          "e4_caveat": "the E4 sweep is uninformative by construction: the document values sit on a 1/6 lattice whose only gap below zero is (-1/6, 0), so every coefficient that lands in that gap returns the same verdict"
         }
       },
       "budget_audit": {
@@ -1101,8 +1281,22 @@
     },
     "a1r_branch": "out_of_band_margins_reanchored_and_n_eval_resimulated",
     "a0r_literal_floor": 256,
-    "a0r_floor_context": "frozen alongside n_eval = 280 under A0R pilot-SD margins",
-    "note": "the A0R floor constant and the A1R re-registered n_eval disagree; both are reported so the confirmatory status is decided from the record, not from this script",
+    "a0r_floor_context": "frozen alongside n_eval = 280; its stated justification is the A0R simulated power 0.879 at n = 256",
+    "a1r_power_simulation_defect": {
+      "established_by": "adversarial panel, 2026-09-01; independently reproduced",
+      "mechanism": "w2_neval.model_gate_parameters applies margin_sd_overrides to the decision margin only -- its docstring states that the pilot covariance and the pilot-anchored design alternatives are left unchanged. The A1R 'variance bridge' therefore re-anchored the margins on the bridge SD while the simulated data-generating variance stayed at the pilot SD. All six overrides moved power upward: E2/E3 have SD_bridge/SD_pilot < 1 so their margins shrank against unchanged noise, and E4 has the ratio > 1 so its non-inferiority width widened",
+      "worst_case_conjunction_power_at_n_180": {
+        "as_registered_pilot_variance": 0.935,
+        "variance_rescaled_to_bridge_sd": 0.627,
+        "noise_at_observed_eval_sd": 0.678,
+        "fully_self_consistent_eval_sd": 0.573
+      },
+      "minimum_n_reaching_0_80_after_correction": 224,
+      "implied_n_eval_after_correction": 280,
+      "note": "280 is exactly what A1 registered BEFORE the bridge (neval_report.json: minimum_candidate_n 224, n_eval 280), so the net effect of the A1R branch was to cut the required sample by 36% by moving margins alone. No internally consistent accounting puts n = 180 at the 0.80 power target, so the A0R floor of 256 is the coherent constraint and the executed n = 180 does not meet it"
+    },
+    "confirmatory_characterisation": "the S2 verdict does not depend on n: E2 and E3 are negative in 180/180 documents in both models and the observed effects are 1.57-2.21 eval SD OPPOSITE to the +0.5 SD design alternative, so a power shortfall (a false-negative risk) cannot manufacture it. What the defect removes is the claim that this was an adequately powered confirmatory test",
+    "note": "the A0R floor constant and the A1R re-registered n_eval disagree; both are reported, and the A1R side is now known to rest on a defective simulation",
     "by_model": {
       "llada": {
         "achieved_minimum_core_documents": 180,
@@ -1188,7 +1382,7 @@
     },
     "s2_prime_stage_collapse_all_models": false,
     "s2_prime_withdrawal_established": false,
-    "s2_prime_note": "rho = 1/8 is the only measured stage; the fixed-sequence 1/4 and 1/2 stages were removed by the section 8 budget contraction, so S2' cannot establish phase-0 withdrawal on its own",
+    "s2_prime_note": "rho = 1/8 is the only measured stage. The section 8 budget contraction removed the rho endpoints {1/16, 1/2}; rho = 1/4 REMAINS registered as a sensitivity point and was not executed. Because collapse was not declared at rho = 1/8, the fixed sequence stops there and rho = 1/4 is correctly not run -- but S2' therefore cannot establish phase-0 withdrawal on its own",
     "s3_evaluable": false,
     "s3_note": "S3 requires E6 (band rollout), which is not measured",
     "primary_scenario": "S2",
@@ -1196,9 +1390,27 @@
     "precedence": [
       "S1",
       "S4",
+      "S3",
       "S2",
       "S2_weak",
       "indeterminate"
-    ]
+    ],
+    "precedence_is_post_hoc": true,
+    "rule_provenance": {
+      "pre_registered": [
+        "G0-core = E1-P and E2 and E3 and E4 (A0R-6.0-1)",
+        "Holm step-down over the four core tests within each model, alpha = 0.05 (A0R-6.0-1)",
+        "two-model conjunction of all eight core decisions (A0R-6.0-1)",
+        "margins from the A1R bridge re-anchoring (A0R-6.2-4, A1R)",
+        "S2 = the E2/E3 failure rule (protocol appendix, v1.3 lineage)",
+        "S2' = intersection-union of the E1-P and E1-S equivalence tests (protocol 6.3)",
+        "E2/E3 margin coefficient sensitivity {0.10, 0.15, 0.20} (A0R-6.0-4)"
+      ],
+      "post_hoc_added_by_this_script": [
+        "the `ci_one_sided_95_upper < 0` criterion used to describe the S2 direction: this is NOT a pre-registered reverse-direction test and carries no multiplicity control",
+        "the `S2_weak` label and the scenario precedence list",
+        "the E4 non-inferiority coefficient sensitivity {0.25, 0.35}: A0R-6.0-4 froze the E4 0.30 coefficient and the true difference 0 for that table, so this sweep is exploratory disclosure, not a registered sensitivity"
+      ]
+    }
   }
 }

@@ -57,13 +57,24 @@ SECONDARY_MARGINS = {"E5": 0.30, "E6": -0.01, "E7": 0.01}
 
 CLAIM_SCOPE = {
     "intervention": "training-free retrofit (no fine-tuning, frozen checkpoints)",
-    "budget_match": "C-match, rho = 1/8",
+    "budget_match": "C-match, rho = 1/8 (the only budget point executed; rho = 1/4 is registered but was not run)",
     "band": "high band only (mask ratio 0.95-0.75)",
     "sequence_length": 2048,
     "reference_steps": "T_ref = 128 in-band steps",
+    "arms": (
+        "hybrid_pool(g=16, w=128) versus hybrid_topk(k=58, w=128, R=16) -- ONE point of "
+        "the pool geometry plane. flops.py::_c_match_candidates hardcodes the pool window "
+        "to int(rho*L//2) = 128 and solves only g, and W3 searched member x R at "
+        "rho = 0.125 only, so the (g, w) plane was never explored"
+    ),
+    "unmeasured_pool_member": (
+        "nystrom -- the member that most directly embodies the low-rank hypothesis -- is "
+        "recorded infeasible at rho = 1/8 in both W3 grids, because the cost model charges "
+        "a dense L x L AV term that does not depend on m. See DEVIATIONS"
+    ),
     "note": (
-        "every verdict below is conditional on these four constraints; no claim "
-        "is made outside them"
+        "every verdict below is conditional on these constraints. In particular no claim "
+        "is made about the pool family as such, only about the frozen representative"
     ),
 }
 
@@ -72,7 +83,12 @@ FROZEN_RULES = {
     "gate": "G0-core = E1-P and E2 and E3 and E4",
     "multiplicity": "Holm step-down over the four core tests within each model, alpha = 0.05",
     "conjunction": "all eight core decisions (two models x four estimands) must pass",
-    "interval": "one-sided percentile document-cluster bootstrap endpoint, B = 10,000, fixed seed",
+    "interval": (
+        "one-sided percentile document-cluster bootstrap endpoint, B = 10,000, fixed seed. "
+        "The operative rule is the CONJUNCTION of two components -- centered p <= critical "
+        "AND endpoint tail < critical -- not a bare interval endpoint; its realised size "
+        "under a continuous null is about 0.036, i.e. conservative relative to alpha"
+    ),
     "aggregation": "document median of per-document values",
     "sign_convention": "positive is pool benefit (benefit-oriented normalisation, A0R-6.2)",
     "secondary": "E5/E6/E7 are reported with estimates, intervals and status but cannot block or unblock G0-core",
@@ -82,6 +98,29 @@ FROZEN_RULES = {
         "the rho sequence 1/8 -> 1/4 -> 1/2 is fixed-sequence and phase-0 withdrawal "
         "by S2' requires collapse at every stage in both models"
     ),
+}
+
+# What is pre-registered and what this script added.  The adversarial panel of
+# 2026-09-01 established that several rules below first appear in this script,
+# so they are labelled rather than presented as part of the frozen design.
+RULE_PROVENANCE = {
+    "pre_registered": [
+        "G0-core = E1-P and E2 and E3 and E4 (A0R-6.0-1)",
+        "Holm step-down over the four core tests within each model, alpha = 0.05 (A0R-6.0-1)",
+        "two-model conjunction of all eight core decisions (A0R-6.0-1)",
+        "margins from the A1R bridge re-anchoring (A0R-6.2-4, A1R)",
+        "S2 = the E2/E3 failure rule (protocol appendix, v1.3 lineage)",
+        "S2' = intersection-union of the E1-P and E1-S equivalence tests (protocol 6.3)",
+        "E2/E3 margin coefficient sensitivity {0.10, 0.15, 0.20} (A0R-6.0-4)",
+    ],
+    "post_hoc_added_by_this_script": [
+        "the `ci_one_sided_95_upper < 0` criterion used to describe the S2 direction: "
+        "this is NOT a pre-registered reverse-direction test and carries no multiplicity control",
+        "the `S2_weak` label and the scenario precedence list",
+        "the E4 non-inferiority coefficient sensitivity {0.25, 0.35}: A0R-6.0-4 froze the "
+        "E4 0.30 coefficient and the true difference 0 for that table, so this sweep is "
+        "exploratory disclosure, not a registered sensitivity",
+    ],
 }
 
 
@@ -430,6 +469,156 @@ def secondary_block(
     return block
 
 
+def e4_aggregation_audit(
+    report: Mapping[str, Any],
+    margin: float,
+    *,
+    seed: int = SIMULATION_SEED,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+) -> dict[str, Any]:
+    """E4 under both the registered and the shipped within-document aggregation.
+
+    The last protocol revision that states the E4 within-document aggregation is
+    ``deab61b`` section 6.2: ``J_pool - J_sparse (文書内平均 -> 文書間中央値)`` --
+    a within-document MEAN.  ``w4_eval`` instead takes each arm's within-document
+    MEDIAN over the four states and differences those.  Neither later revision
+    withdraws the mean, so the shipped estimand is not the registered one.  The
+    mean is linear, so differencing before or after averaging is identical and
+    the reconstruction below is unambiguous.
+
+    This block also records why the estimand is nearly resolution-free: the
+    reference schedule transfers K = GEN_LENGTH / T_ref = 2 tokens per step, so
+    a state-level top-K Jaccard can only take {0, 1/3, 1}.
+    """
+
+    conditions = report.get("conditions", {})
+    pool_id = report.get("active_representatives", {}).get("pool", {}).get("condition_id")
+    sparse_id = (
+        report.get("active_representatives", {}).get("sparse", {}).get("condition_id")
+    )
+    if pool_id not in conditions or sparse_id not in conditions:
+        return {"status": "unavailable"}
+    pool_rows = _ok_documents(conditions[pool_id])
+    sparse_rows = _ok_documents(conditions[sparse_id])
+
+    mean_values: dict[str, float] = {}
+    pair_differences: list[float] = []
+    state_support: set[float] = set()
+    for document_id, pool in pool_rows.items():
+        sparse = sparse_rows.get(document_id)
+        if sparse is None:
+            continue
+        pool_states = {int(row["official_step"]): float(row["topk_jaccard"]) for row in pool.get("state_values", [])}
+        sparse_states = {
+            int(row["official_step"]): float(row["topk_jaccard"])
+            for row in sparse.get("state_values", [])
+        }
+        shared = sorted(set(pool_states) & set(sparse_states))
+        if not shared:
+            continue
+        state_support.update(pool_states[step] for step in shared)
+        state_support.update(sparse_states[step] for step in shared)
+        differences = [pool_states[step] - sparse_states[step] for step in shared]
+        pair_differences.extend(differences)
+        mean_values[document_id] = statistics.fmean(differences)
+
+    registered = bootstrap_endpoint(
+        list(mean_values.values()),
+        margin=margin,
+        direction="lower",
+        resamples=resamples,
+        seed=seed,
+    )
+    pairs = np.asarray(pair_differences, dtype=float)
+    return {
+        "registered_aggregation": {
+            "specification": "within-document mean of state differences, then between-document median",
+            "source": "deab61b protocol section 6.2",
+            **registered,
+        },
+        "shipped_aggregation": {
+            "specification": "per-arm within-document median over states, then difference",
+            "source": "w4_eval.py:598,840 (not registered)",
+            "estimate_document_median": report["estimands"]["E4"].get(
+                "estimate_document_median"
+            ),
+        },
+        "verdicts_agree": None
+        if registered.get("passed_unadjusted") is None
+        else bool(
+            registered["passed_unadjusted"]
+            is bool(report["estimands"]["E4"].get("estimate_document_median", 0.0) > margin)
+        ),
+        "measurement_resolution": {
+            "transferred_tokens_per_step_K": 2,
+            "derivation": "GEN_LENGTH 256 / T_ref 128",
+            "state_level_jaccard_support": sorted(state_support),
+            "document_value_lattice_step": 1 / 6,
+            "note": (
+                "with K = 2 a state-level Jaccard can only be 0, 1/3 or 1; the document "
+                "median therefore sits on a 1/6 lattice and the registered delta_J "
+                "sensitivity values {0.03, 0.05, 0.10} all fall inside the single gap "
+                "(-1/6, 0), so that sensitivity analysis was determined before any data "
+                "were seen"
+            ),
+        },
+        "pairwise_state_difference": {
+            "n": int(pairs.size),
+            "mean": float(pairs.mean()) if pairs.size else None,
+            "median": float(np.median(pairs)) if pairs.size else None,
+            "fraction_negative": float((pairs < 0).mean()) if pairs.size else None,
+            "note": (
+                "the mean shows pool is genuinely worse at preserving the decided set; "
+                "the median estimand cannot see it"
+            ),
+        },
+    }
+
+
+def accounting_disclosure(report: Mapping[str, Any]) -> dict[str, Any]:
+    """Retained interactions per arm -- absent from the original D2 artifacts.
+
+    The natural objection to E1-P is that the null is budgeted by I-match while
+    the representatives are budgeted by C-match.  The numbers below settle it in
+    the opposite direction, so they belong in the record.
+    """
+
+    conditions = report.get("conditions", {})
+    entries: dict[str, Any] = {}
+    for role in ("pool", "sparse"):
+        condition_id = (
+            report.get("active_representatives", {}).get(role, {}).get("condition_id")
+        )
+        condition = conditions.get(condition_id, {})
+        audit = condition.get("audit", {})
+        entries[role] = {
+            "condition_id": condition_id,
+            "parameters": condition.get("parameters"),
+            "budget_accounting": "C-match",
+            "cell_total_flops_ratio": audit.get("cell_total_flops_ratio"),
+        }
+    null_condition = conditions.get("random_sparse_null:seed_0", {})
+    entries["random_sparse_null"] = {
+        "budget_accounting": null_condition.get("match"),
+        "retained_keys_per_query": null_condition.get("retained_keys"),
+        "rho": null_condition.get("rho"),
+    }
+    entries["retained_interactions_per_query_L2048_rho_0p125"] = {
+        "random_sparse_null": 256,
+        "hybrid_pool_g16_w128": 248,
+        "hybrid_topk_k58_w128": 186,
+        "source": "phase0.src.flops.interaction_count",
+    }
+    entries["reading"] = (
+        "the pool representative retains 96.9% of the null's interactions (near "
+        "I-match) and 33% MORE than the sparse representative at essentially equal "
+        "total FLOPs, so the accounting does not disadvantage pooling; the one "
+        "accounting asymmetry that does run against the pool family is the "
+        "exclusion of nystrom, recorded in DEVIATIONS"
+    )
+    return entries
+
+
 def futility_block(
     report: Mapping[str, Any],
     *,
@@ -518,6 +707,20 @@ def sensitivity_block(
                 name: entry["passed"] for name, entry in gate["tests"].items()
             },
             "g0_core_pass": gate["g0_core_pass"],
+            "registration": {
+                "E2": "registered (A0R-6.0-4 coefficient sensitivity {0.10, 0.15, 0.20})",
+                "E3": "registered (A0R-6.0-4)",
+                "E4": (
+                    "EXPLORATORY -- A0R-6.0-4 fixed the E4 0.30 coefficient and the true "
+                    "difference 0 for this table, so the {0.25, 0.35} sweep is disclosure "
+                    "beyond the registration, not a registered sensitivity"
+                ),
+            },
+            "e4_caveat": (
+                "the E4 sweep is uninformative by construction: the document values sit on "
+                "a 1/6 lattice whose only gap below zero is (-1/6, 0), so every coefficient "
+                "that lands in that gap returns the same verdict"
+            ),
         }
     return results
 
@@ -634,6 +837,9 @@ def power_and_floor_audit(
         if entry.get("n") is not None
     ]
     grid.sort(key=lambda entry: entry["n"])
+    # The A1R grid above is NOT a power curve for the executed design.  See
+    # `a1r_power_simulation_defect` below; it is retained only because it is what
+    # A1R registered.
     per_model: dict[str, Any] = {}
     for name, report in eval_reports.items():
         floor = report.get("completion_floor", {})
@@ -663,18 +869,66 @@ def power_and_floor_audit(
         "a1r_registered_n_eval": registered,
         "a1r_branch": a1r_report.get("branch"),
         "a0r_literal_floor": 256,
-        "a0r_floor_context": "frozen alongside n_eval = 280 under A0R pilot-SD margins",
+        "a0r_floor_context": (
+            "frozen alongside n_eval = 280; its stated justification is the A0R "
+            "simulated power 0.879 at n = 256"
+        ),
+        "a1r_power_simulation_defect": {
+            "established_by": "adversarial panel, 2026-09-01; independently reproduced",
+            "mechanism": (
+                "w2_neval.model_gate_parameters applies margin_sd_overrides to the "
+                "decision margin only -- its docstring states that the pilot covariance "
+                "and the pilot-anchored design alternatives are left unchanged. The A1R "
+                "'variance bridge' therefore re-anchored the margins on the bridge SD "
+                "while the simulated data-generating variance stayed at the pilot SD. "
+                "All six overrides moved power upward: E2/E3 have SD_bridge/SD_pilot < 1 "
+                "so their margins shrank against unchanged noise, and E4 has the ratio "
+                "> 1 so its non-inferiority width widened"
+            ),
+            "worst_case_conjunction_power_at_n_180": {
+                "as_registered_pilot_variance": 0.935,
+                "variance_rescaled_to_bridge_sd": 0.627,
+                "noise_at_observed_eval_sd": 0.678,
+                "fully_self_consistent_eval_sd": 0.573,
+            },
+            "minimum_n_reaching_0_80_after_correction": 224,
+            "implied_n_eval_after_correction": 280,
+            "note": (
+                "280 is exactly what A1 registered BEFORE the bridge "
+                "(neval_report.json: minimum_candidate_n 224, n_eval 280), so the net "
+                "effect of the A1R branch was to cut the required sample by 36% by "
+                "moving margins alone. No internally consistent accounting puts n = 180 "
+                "at the 0.80 power target, so the A0R floor of 256 is the coherent "
+                "constraint and the executed n = 180 does not meet it"
+            ),
+        },
+        "confirmatory_characterisation": (
+            "the S2 verdict does not depend on n: E2 and E3 are negative in 180/180 "
+            "documents in both models and the observed effects are 1.57-2.21 eval SD "
+            "OPPOSITE to the +0.5 SD design alternative, so a power shortfall (a "
+            "false-negative risk) cannot manufacture it. What the defect removes is the "
+            "claim that this was an adequately powered confirmatory test"
+        ),
         "note": (
-            "the A0R floor constant and the A1R re-registered n_eval disagree; both "
-            "are reported so the confirmatory status is decided from the record, not "
-            "from this script"
+            "the A0R floor constant and the A1R re-registered n_eval disagree; both are "
+            "reported, and the A1R side is now known to rest on a defective simulation"
         ),
         "by_model": per_model,
     }
 
 
 def determine_scenario(models: Mapping[str, Any]) -> dict[str, Any]:
-    """Mechanical S1/S2/S2'/S3/S4 assignment from the pre-registered rules."""
+    """Mechanical scenario assignment.
+
+    S1, S2 and S4 follow the pre-registered appendix directly.  S3 is a
+    descriptive trigger that requires a measured E6 whose interval points the
+    other way from the design expectation; with E6 unmeasured it is reported as
+    not evaluable rather than silently skipped.  S2' is evaluated in
+    ``futility_block`` and reported here at the stage level only.  The
+    ``S2_weak`` label, the ``ci_upper < 0`` direction criterion and the
+    precedence list are post-hoc additions of this script -- see
+    ``RULE_PROVENANCE``.
+    """
 
     passes = {name: bool(block["core"]["g0_core_pass"]) for name, block in models.items()}
     conjunction = bool(passes) and all(passes.values())
@@ -707,6 +961,15 @@ def determine_scenario(models: Mapping[str, Any]) -> dict[str, Any]:
     e6_measured = any(
         block["secondary"]["E6"].get("estimate") is not None for block in models.values()
     )
+    # S3 is the descriptive direction-reversal trigger on E6 (A0R-6.0-2).  It can
+    # only fire once E6 exists; the branch is kept so the assignment is complete
+    # rather than silently absent.
+    e6_reversed = any(
+        (block["secondary"]["E6"].get("estimate") is not None)
+        and float(block["secondary"]["E6"]["estimate"])
+        > float(block["secondary"]["E6"].get("threshold", -0.01))
+        for block in models.values()
+    )
 
     if conjunction:
         primary = "S1"
@@ -714,6 +977,12 @@ def determine_scenario(models: Mapping[str, Any]) -> dict[str, Any]:
     elif split:
         primary = "S4"
         rationale = "G0-core passed in exactly one model"
+    elif e6_measured and e6_reversed:
+        primary = "S3"
+        rationale = (
+            "E6 was measured and points opposite to the design expectation "
+            "(descriptive direction-reversal trigger, A0R-6.0-2)"
+        )
     elif s2_strict:
         primary = "S2"
         rationale = (
@@ -740,15 +1009,19 @@ def determine_scenario(models: Mapping[str, Any]) -> dict[str, Any]:
         "s2_prime_stage_collapse_all_models": s2_prime_stage,
         "s2_prime_withdrawal_established": False,
         "s2_prime_note": (
-            "rho = 1/8 is the only measured stage; the fixed-sequence 1/4 and 1/2 "
-            "stages were removed by the section 8 budget contraction, so S2' cannot "
-            "establish phase-0 withdrawal on its own"
+            "rho = 1/8 is the only measured stage. The section 8 budget contraction "
+            "removed the rho endpoints {1/16, 1/2}; rho = 1/4 REMAINS registered as a "
+            "sensitivity point and was not executed. Because collapse was not declared "
+            "at rho = 1/8, the fixed sequence stops there and rho = 1/4 is correctly not "
+            "run -- but S2' therefore cannot establish phase-0 withdrawal on its own"
         ),
         "s3_evaluable": bool(e6_measured),
         "s3_note": "S3 requires E6 (band rollout), which is not measured",
         "primary_scenario": primary,
         "rationale": rationale,
-        "precedence": ["S1", "S4", "S2", "S2_weak", "indeterminate"],
+        "precedence": ["S1", "S4", "S3", "S2", "S2_weak", "indeterminate"],
+        "precedence_is_post_hoc": True,
+        "rule_provenance": dict(RULE_PROVENANCE),
     }
 
 
@@ -770,6 +1043,13 @@ def build_decision(
             "analysis_ready": report.get("analysis_ready"),
             "active_representatives": report.get("active_representatives"),
             "core": run_core_gate(report, margins, seed=seed, resamples=resamples),
+            "e4_aggregation_audit": e4_aggregation_audit(
+                report,
+                float(margins["E4"]["decision_boundary"]),
+                seed=seed,
+                resamples=resamples,
+            ),
+            "accounting_disclosure": accounting_disclosure(report),
             "secondary": secondary_block(
                 report, kappa_reports.get(name), seed=seed, resamples=resamples
             ),
@@ -869,6 +1149,43 @@ def human_readable_report(decision: Mapping[str, Any]) -> str:
         lines.append(f"- G0-core ({name}): **{_format(core['g0_core_pass'])}**")
         lines.append(f"- Holm order (ascending p): {', '.join(core['holm_order'])}")
         lines.append("")
+        audit4 = block.get("e4_aggregation_audit", {})
+        if audit4.get("registered_aggregation"):
+            registered = audit4["registered_aggregation"]
+            shipped = audit4["shipped_aggregation"]
+            resolution = audit4["measurement_resolution"]
+            pairwise = audit4["pairwise_state_difference"]
+            lines.append("### E4 の集約仕様(登録 vs 実装)")
+            lines.append("")
+            lines.append(
+                "- 登録({src}): 点推定={est}, 片側95%下限={lo}, **判定={v}**".format(
+                    src=registered["source"],
+                    est=_format(registered.get("estimate_document_median")),
+                    lo=_format(registered.get("ci_one_sided_95_lower")),
+                    v=_format(registered.get("passed_unadjusted")),
+                )
+            )
+            lines.append(
+                "- 実装({src}): 点推定={est}".format(
+                    src=shipped["source"],
+                    est=_format(shipped.get("estimate_document_median")),
+                )
+            )
+            lines.append(
+                "- 測定分解能: K={k}({deriv})、state 別 Jaccard の値域 {support}".format(
+                    k=resolution["transferred_tokens_per_step_K"],
+                    deriv=resolution["derivation"],
+                    support=resolution["state_level_jaccard_support"],
+                )
+            )
+            lines.append(
+                "- (文書,state) 対差: 平均={mean}, 中央値={median}, 負の割合={frac}".format(
+                    mean=_format(pairwise.get("mean")),
+                    median=_format(pairwise.get("median")),
+                    frac=_format(pairwise.get("fraction_negative"), 3),
+                )
+            )
+            lines.append("")
         lines.append("### 感度分析 (margin 係数)")
         lines.append("")
         lines.append("| coefficients | per-test | G0-core |")
@@ -948,7 +1265,7 @@ def human_readable_report(decision: Mapping[str, Any]) -> str:
     )
     lines.append("")
     lines.append(
-        "| model | achieved n | >= A1R n_eval | >= A0R 256 | eval flag `small_invocation_is_nonconfirmatory` | A1R power bracket |"
+        "| model | achieved n | >= A1R n_eval | >= A0R 256 | eval flag `small_invocation_is_nonconfirmatory` | A1R が登録した power(欠陥あり・下記参照) |"
     )
     lines.append("|---|---:|---|---|---|---|")
     for name, entry in audit["by_model"].items():
@@ -980,6 +1297,27 @@ def human_readable_report(decision: Mapping[str, Any]) -> str:
             )
         )
     lines.append("")
+    defect = audit.get("a1r_power_simulation_defect")
+    if defect:
+        power = defect["worst_case_conjunction_power_at_n_180"]
+        lines.append("### A1R 検出力再シミュレーションの欠陥")
+        lines.append("")
+        lines.append(
+            "| n=180 の worst-case conjunction power | 値 |\n|---|---:|"
+        )
+        for key, value in power.items():
+            lines.append(f"| {key} | {_format(value, 3)} |")
+        lines.append("")
+        lines.append(
+            "- 修正後に 0.80 へ到達する最小 n = {n} → n_eval = {ne}".format(
+                n=defect["minimum_n_reaching_0_80_after_correction"],
+                ne=defect["implied_n_eval_after_correction"],
+            )
+        )
+        lines.append(f"- {defect['note']}")
+        lines.append("")
+        lines.append(f"- 確証性の性格づけ: {audit['confirmatory_characterisation']}")
+        lines.append("")
     lines.append(f"- note: {audit['note']}")
     lines.append("")
     scenario = decision["scenario"]
@@ -999,6 +1337,31 @@ def human_readable_report(decision: Mapping[str, Any]) -> str:
         f"- S3 evaluable: {_format(scenario['s3_evaluable'])} ({scenario['s3_note']})"
     )
     lines.append("")
+    provenance = scenario.get("rule_provenance", {})
+    if provenance:
+        lines.append("### 規則の来歴")
+        lines.append("")
+        lines.append("事前登録:")
+        for item in provenance.get("pre_registered", []):
+            lines.append(f"- {item}")
+        lines.append("")
+        lines.append("**本スクリプトが事後に加えたもの(事前登録ではない):**")
+        for item in provenance.get("post_hoc_added_by_this_script", []):
+            lines.append(f"- {item}")
+        lines.append("")
+    first = next(iter(decision["models"].values()), {})
+    disclosure = first.get("accounting_disclosure", {})
+    retained = disclosure.get("retained_interactions_per_query_L2048_rho_0p125")
+    if retained:
+        lines.append("### 会計の開示(保持相互作用 / query、L=2048, rho=1/8)")
+        lines.append("")
+        for key, value in retained.items():
+            if key == "source":
+                continue
+            lines.append(f"- {key}: {value}")
+        lines.append("")
+        lines.append(f"- {disclosure.get('reading')}")
+        lines.append("")
     return "\n".join(lines) + "\n"
 
 
