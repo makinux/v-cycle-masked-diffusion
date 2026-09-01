@@ -160,7 +160,10 @@ def _retained(member: str, params: dict) -> int:
 
 
 POOL_MEMBERS = {"mean_pool", "mean_pool_mc", "hybrid_pool", "random_projection"}
-ADAPTIVE_MEMBERS = {"hybrid_topk"}
+# ba_att selects key blocks per query block by score (see faithful.ba_att), so it
+# belongs on the adaptive side; it is the axis's counterexample, not a
+# content-agnostic method.  Marker shape still carries the family.
+ADAPTIVE_MEMBERS = {"hybrid_topk", "ba_att"}
 SHORT = {
     "mean_pool": "mean_pool",
     "mean_pool_mc": "mean_pool_mc",
@@ -272,13 +275,13 @@ def figure_2() -> None:
     handles = [
         plt.Line2D([], [], marker="^", linestyle="none", markersize=8,
                    markerfacecolor=SERIES_1, markeredgecolor=SURFACE,
-                   label="content-adaptive selection (sparse)"),
+                   label="query-adaptive selection"),
         plt.Line2D([], [], marker="^", linestyle="none", markersize=8,
                    markerfacecolor=SERIES_2, markeredgecolor=SURFACE,
-                   label="content-agnostic, sparse family"),
+                   label="query-agnostic, sparse family"),
         plt.Line2D([], [], marker="o", linestyle="none", markersize=8,
                    markerfacecolor=SERIES_2, markeredgecolor=SURFACE,
-                   label="content-agnostic, pooling family"),
+                   label="query-agnostic, pooling family"),
         plt.Line2D([], [], marker="o", linestyle="none", markersize=6,
                    markerfacecolor=SURFACE, markeredgecolor=SERIES_2,
                    label="pooling geometry sweep"),
