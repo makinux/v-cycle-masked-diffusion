@@ -1,7 +1,7 @@
 # D2 判定メモ: G0-core 確証的判定
 
 - protocol: phase0-prereg-A0R/A1R confirmatory G0-core decision (D2)
-- created (UTC): 2026-09-01T00:09:31.714041+00:00
+- created (UTC): 2026-09-01T00:34:41.700884+00:00
 - alpha=0.05, cluster bootstrap B=10000, seed=6102151
 - claim scope: training-free retrofit (no fine-tuning, frozen checkpoints), C-match, rho = 1/8, high band only (mask ratio 0.95-0.75), L=2048, T_ref = 128 in-band steps
 
