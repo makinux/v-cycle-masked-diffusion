@@ -522,6 +522,38 @@ def sensitivity_block(
     return results
 
 
+def _summarise_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
+    """Audit fields without the per-trajectory records.
+
+    The raw trajectory list lives in the eval report, which this decision
+    references by SHA-256; copying it here would multiply the memo by a
+    thousandfold without adding evidence.
+    """
+
+    summary = {key: value for key, value in audit.items() if key != "trajectories"}
+    trajectories = audit.get("trajectories")
+    if isinstance(trajectories, Sequence) and not isinstance(trajectories, (str, bytes)):
+        ratios = [
+            float(entry["approximate_total_flops"]) / float(entry["budget_B"])
+            for entry in trajectories
+            if isinstance(entry, Mapping)
+            and entry.get("budget_B")
+            and float(entry["budget_B"]) > 0
+        ]
+        summary["trajectory_summary"] = {
+            "count": len(trajectories),
+            "budget_valid_count": sum(
+                1
+                for entry in trajectories
+                if isinstance(entry, Mapping) and entry.get("budget_valid") is True
+            ),
+            "max_budget_ratio": max(ratios) if ratios else None,
+            "mean_budget_ratio": (sum(ratios) / len(ratios)) if ratios else None,
+            "detail_location": "eval report `conditions[*].audit.trajectories`",
+        }
+    return summary
+
+
 def budget_audit(report: Mapping[str, Any]) -> dict[str, Any]:
     conditions = report.get("conditions", {})
     per_condition: dict[str, Any] = {}
@@ -533,18 +565,46 @@ def budget_audit(report: Mapping[str, Any]) -> dict[str, Any]:
             "kind": condition.get("kind"),
         }
         if isinstance(audit, Mapping):
-            entry["audit"] = dict(audit)
+            entry["audit"] = _summarise_audit(audit)
             violations += int(audit.get("budget_violation_count", 0) or 0)
         per_condition[str(condition_id)] = entry
+
+    attempts_summary: dict[str, Any] = {}
+    for family, attempts in (report.get("family_attempts") or {}).items():
+        rows = []
+        for attempt in attempts:
+            audit = attempt.get("audit") or {}
+            rows.append(
+                {
+                    "condition_id": attempt.get("condition_id"),
+                    "configuration_id": attempt.get("configuration_id"),
+                    "member": attempt.get("member"),
+                    "rank": attempt.get("rank"),
+                    "disqualified": audit.get("disqualified"),
+                    "budget_violation_count": audit.get("budget_violation_count"),
+                    "cell_total_flops_ratio": audit.get("cell_total_flops_ratio"),
+                    "cell_average_constraint_met": audit.get("cell_average_constraint_met"),
+                    "documents_valid": audit.get("documents_valid"),
+                    "missing_rate": audit.get("missing_rate"),
+                }
+            )
+        attempts_summary[str(family)] = {"attempt_count": len(rows), "attempts": rows}
+
     estimands = report.get("estimands", {})
     return {
         "total_budget_violation_count": violations,
+        "any_representative_disqualified": any(
+            row.get("disqualified") is True
+            for family in attempts_summary.values()
+            for row in family["attempts"]
+        ),
         "completion_floor": report.get("completion_floor"),
-        "family_attempts": report.get("family_attempts"),
+        "family_attempts": attempts_summary,
         "missing_rate_by_core_estimand": {
             name: estimands.get(name, {}).get("missing_rate") for name in CORE_ESTIMANDS
         },
         "conditions": per_condition,
+        "raw_records": "see the eval report referenced in `inputs` (SHA-256 pinned)",
     }
 
 
