@@ -143,20 +143,36 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     in-band steps (~0.42 floor), and ~~Nystrom's L x L AV is inherent (~0.50)~~.
     Those three remain infeasible at rho=1/8 and that is reported as a finding.
     The LLaDA measure stage is re-run in full for clean provenance.
-    **Corrected 2026-09-01 (adversarial panel): "Nystrom's L x L AV is
-    inherent" is wrong.** The charge is faithful to *this implementation* -
-    `approximators.py` materializes `approx = bmm(bridge, c).clamp_min(0)`, an
-    L x L matrix, row-normalizes it and then runs a dense L x L * L x d mix, and
-    `flops.py` charges the matching `2*d*hq*l*l` term, which does not depend on
-    `m` and so floors the ratio near 0.496 for every landmark count. Standard
-    Nystrom associates to the right - `A @ (pinv(B) @ (C @ V))`, with row sums
-    from `A @ (pinv(B) @ (C @ 1))` - and has no L^2 term at all. The L^2 comes
-    from the `clamp_min(0)` plus row-renormalization stabilization, not from the
-    method. This matters because Nystrom is the pool-family member that most
-    directly embodies the low-rank hypothesis under test, and it was therefore
-    never measured in either model, while the sparse family's best member
-    (`hybrid_topk` R=16) survived its own exclusions. Whether the clamp is
-    actually necessary is being measured; see item 22.
+    **Examined 2026-09-01 (adversarial panel) and measured; the wording is
+    imprecise but the substance holds.** The panel argued that "inherent" is
+    wrong: the charge is faithful to *this implementation* - `approximators.py`
+    materializes `approx = bmm(bridge, c).clamp_min(0)`, an L x L matrix,
+    row-normalizes it and then runs a dense L x L * L x d mix, and `flops.py`
+    charges the matching `2*d*hq*l*l` term, which does not depend on `m` and so
+    floors the ratio near 0.496 for every landmark count - whereas textbook
+    Nystrom associates to the right, `A @ (pinv(B) @ (C @ V))` with row sums from
+    `A @ (pinv(B) @ (C @ 1))`, and has no L^2 term at all. So the question was
+    whether the `clamp_min(0)` stabilization is actually necessary.
+    **It is.** `w6_followup.py nystrom-clamp` measured this on real cached tuning
+    states for both models at m in {32, 64, 128}
+    (`phase0/data/w6_nystrom_clamp_{llada,dream}.json`). Raw row sums are never
+    non-positive (non-positive fraction 0.000000 everywhere), so degeneracy is
+    not the failure mode - but 19-29% of the raw entries are negative, and
+    dropping the clamp inflates the attention-output relative L2 by **39-57x
+    (LLaDA)** and **4-97x (Dream)** relative to the clamped variant. The
+    right-associated and left-associated unclamped variants agree to ~1e-5, so
+    this is the clamp's effect, not an association artifact. Clamping requires
+    the elementwise L x L matrix, so the L^2 cost is unavoidable for a usable
+    Nystrom in this setting. The original wording should have said "inherent to
+    a usable Nystrom here" rather than "inherent" to the method; the exclusion
+    itself was not an avoidable implementation artifact.
+    A further measured fact belongs in the record: even the clamped variant has
+    attention-output relative L2 of 0.79-1.35 at these landmark counts, i.e.
+    error comparable to the signal. Nystrom was a poor approximator here
+    regardless of budget feasibility. This is measured at the attention-output
+    level, not at the logit-KL level, and it remains true that Nystrom is the
+    pool-family member that most directly embodies the low-rank hypothesis and
+    was never measured in the registered comparison.
 16. **A1R bridge/eval sequence-length reconciliation (2026-08-26).** Items 2
     and 9 retained the earlier plan in which LLaDA's confirmatory bridge/eval
     cell was L=4096.  The measurements that actually anchor the A0R margins —
@@ -293,3 +309,19 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     coefficient and the true difference 0 for that table. `w5_decide.py` now
     carries a `RULE_PROVENANCE` block separating registered from post-hoc rules,
     and the D2 memo prints it.
+25. **Both models were evaluated on the identical document set (2026-09-01,
+    adversarial panel).** A0R-6.1-2 states that "M-A/M-B は cross-model 対応単位が
+    ないため独立生成し" - the power simulation generates the two models
+    independently because the design assumed no paired cross-model sampling unit
+    (see also item 7). In execution the two eval cells share the same 180
+    documents in the same order: after item 16 moved the LLaDA primary cell from
+    L4096 to L2048, both models draw the head of the `manifest_L2048` eval split,
+    and the document-ID sets are identical (180/180 common, order-identical).
+    Measured cross-model document-level Pearson correlations are weak - E1-P
+    -0.132, E2 +0.233, E3 +0.200, E4 -0.075 - so the two-model conjunction is not
+    materially anti-conservative, and no verdict changes. What is degraded is the
+    independence of the phrase "replicated in both models": the replication
+    shares its sampling units, so it is a within-document replication across
+    architectures rather than an independent one. The conjunction power figures
+    inherit the same mismatch, which is a second reason (alongside item 23) not
+    to treat them as exact design guarantees.

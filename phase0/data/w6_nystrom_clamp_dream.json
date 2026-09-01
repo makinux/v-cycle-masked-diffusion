@@ -1,0 +1,947 @@
+{
+  "CONVENTIONS": {
+    "aggregate_relative_l2": "attention-output elements pooled across all selected states/layers/heads/tokens",
+    "decision_scope": "exploratory only; D2 is frozen",
+    "device": "CPU only; real checkpoints are explicitly loaded with device_map='cpu'",
+    "raw": "raw = (A @ pinv(B)) @ C before clamp",
+    "relative_l2": "sqrt(sum((approx-dense)^2)/sum(dense^2)) over attention output elements",
+    "right_association": "A @ (pinv(B) @ (C @ V)); row sum A @ (pinv(B) @ (C @ 1)); no L-by-L tensor",
+    "state_selection": "first four sampled tuning states in cache order",
+    "unclamped_normalization": "signed row normalization; rows with |sum| <= finfo.tiny become zero"
+  },
+  "arguments": {
+    "docs": 32,
+    "landmarks": [
+      32,
+      64,
+      128
+    ],
+    "logits_kl": false,
+    "model": "dream",
+    "pinv_rcond": 1e-06,
+    "seq_len": 2048,
+    "states": 4,
+    "states_per_doc": 4,
+    "synthetic": false
+  },
+  "confirmatory": false,
+  "created_at_utc": "2026-09-01T02:37:05.982626+00:00",
+  "decision": {
+    "clamp_required": true,
+    "criterion": {
+      "aggregation": "all measured states, layers, heads, and tokens pooled separately for each m; any m triggers",
+      "raw_row_sum_nonpositive_fraction_strictly_greater_than": 0.01,
+      "unclamped_right_relative_l2_strictly_greater_than_clamped_times": 1.5
+    },
+    "relative_l2_trigger_landmarks": [
+      32,
+      64,
+      128
+    ],
+    "row_sum_trigger_landmarks": []
+  },
+  "execution": {
+    "finished_at_utc": "2026-09-01T02:37:05.996433+00:00",
+    "torch_num_threads": 32,
+    "wall_seconds": 447.9293383039767
+  },
+  "inputs": {
+    "frozen_w3_grid": {
+      "arguments": {
+        "T_ref": 128,
+        "docs": 32,
+        "gen_length": 256,
+        "members": [
+          "mean_pool",
+          "mean_pool_mc",
+          "nystrom",
+          "hybrid_pool",
+          "random_projection",
+          "sliding_window",
+          "ba_att",
+          "pulsecol",
+          "hybrid_topk"
+        ],
+        "model": "dream",
+        "r_grid": [
+          1,
+          4,
+          16
+        ],
+        "rho": [
+          0.125
+        ],
+        "seq_len": 2048,
+        "states_per_doc": 4
+      },
+      "path": "phase0/data/w3_grid_dream.json",
+      "sha256": "37f7ec4c96dfb7028e7e699e435d048164f96e3c489845d25e373cd98dbd843c"
+    },
+    "trajectory_cache": {
+      "directory": "phase0/data/cache/w3_dream_L2048_D32_S4",
+      "index": "phase0/data/cache/w3_dream_L2048_D32_S4/index.json",
+      "index_sha256": "0022c07bd55362341ea6a5ed74c3c4c81e9b4fb8c585a981e7cd57bce60b9839",
+      "selected_trajectories": [
+        {
+          "cache_sha256": "37f12b7f4cc0de777dad1aff2fde69a9c41f12c4f3771954bf9946554bfa53fd",
+          "document_id": "fineweb_edu:sample-10BT:train:1703",
+          "trajectory_index": 0
+        }
+      ],
+      "signature": {
+        "T_ref": 128,
+        "docs": 32,
+        "format_version": 1,
+        "gen_length": 256,
+        "mask_ratio_band": [
+          0.75,
+          0.95
+        ],
+        "model": "dream",
+        "sequence_length": 2048,
+        "split": "tuning",
+        "state_seed_base": 6103041,
+        "states_per_doc": 4
+      }
+    }
+  },
+  "logits_kl": {
+    "reason": "the tuning cache stores token states and teacher logits but not Q/K/V; logit-level variants require 36 additional full CPU model forwards; rerun with --logits-kl to request them",
+    "status": "not_measured"
+  },
+  "measurements": {
+    "aggregate": {
+      "128": {
+        "attention_output_relative_l2": {
+          "clamped": 0.7889524253631185,
+          "unclamped_left": 76.75688208071881,
+          "unclamped_right": 76.52255048946454
+        },
+        "raw_element_count": 13153337344,
+        "raw_negative_count": 3596566646,
+        "raw_negative_fraction": 0.27343377212480624,
+        "raw_row_sum_distribution": {
+          "minimum": 0.92529296875,
+          "p05": 0.9999895691871643,
+          "p50": 1.0
+        },
+        "raw_row_sum_nonpositive_fraction": 0.0,
+        "right_row_sum_distribution": {
+          "minimum": 0.9272331595420837,
+          "p05": 0.999990701675415,
+          "p50": 1.0
+        },
+        "row_count": 6422528,
+        "row_nonpositive_count": 0
+      },
+      "32": {
+        "attention_output_relative_l2": {
+          "clamped": 1.3462923554617872,
+          "unclamped_left": 5.452424833203934,
+          "unclamped_right": 5.4503496074164435
+        },
+        "raw_element_count": 13153337344,
+        "raw_negative_count": 2456085781,
+        "raw_negative_fraction": 0.18672719453366435,
+        "raw_row_sum_distribution": {
+          "minimum": 0.987396240234375,
+          "p05": 0.9999985694885254,
+          "p50": 1.0
+        },
+        "raw_row_sum_nonpositive_fraction": 0.0,
+        "right_row_sum_distribution": {
+          "minimum": 0.9907994270324707,
+          "p05": 0.9999985694885254,
+          "p50": 1.0
+        },
+        "row_count": 6422528,
+        "row_nonpositive_count": 0
+      },
+      "64": {
+        "attention_output_relative_l2": {
+          "clamped": 0.9952801035858362,
+          "unclamped_left": 44.820670373722855,
+          "unclamped_right": 44.925331372345525
+        },
+        "raw_element_count": 13153337344,
+        "raw_negative_count": 2932358570,
+        "raw_negative_fraction": 0.22293646800882963,
+        "raw_row_sum_distribution": {
+          "minimum": 0.9168156385421753,
+          "p05": 0.9999964237213135,
+          "p50": 1.0
+        },
+        "raw_row_sum_nonpositive_fraction": 0.0,
+        "right_row_sum_distribution": {
+          "minimum": 0.9168155193328857,
+          "p05": 0.999996542930603,
+          "p50": 1.0
+        },
+        "row_count": 6422528,
+        "row_nonpositive_count": 0
+      }
+    },
+    "states": [
+      {
+        "document_id": "fineweb_edu:sample-10BT:train:1703",
+        "measurements": {
+          "128": {
+            "attention_output_relative_l2": {
+              "clamped": 0.7731380221391371,
+              "unclamped_left": 22.071054073379532,
+              "unclamped_right": 22.043466090569446
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 899179137,
+            "raw_negative_fraction": 0.2734451686241189,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9272331595420837,
+              "p05": 0.9999898672103882,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9272331595420837,
+              "p05": 0.999990701675415,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "32": {
+            "attention_output_relative_l2": {
+              "clamped": 1.3252205349002222,
+              "unclamped_left": 8.280909118379272,
+              "unclamped_right": 8.275264448473482
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 611900351,
+            "raw_negative_fraction": 0.1860821584657747,
+            "raw_row_sum_distribution": {
+              "minimum": 0.987396240234375,
+              "p05": 0.9999986290931702,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9907994270324707,
+              "p05": 0.9999986290931702,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "64": {
+            "attention_output_relative_l2": {
+              "clamped": 0.946470290867211,
+              "unclamped_left": 12.746176455629547,
+              "unclamped_right": 12.74695359067788
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 733363134,
+            "raw_negative_fraction": 0.22301963823182241,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9801025390625,
+              "p05": 0.999996542930603,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9832603335380554,
+              "p05": 0.9999967813491821,
+              "p50": 1.0000001192092896
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          }
+        },
+        "official_step": 8,
+        "state_index": 7,
+        "trajectory_index": 0
+      },
+      {
+        "document_id": "fineweb_edu:sample-10BT:train:1703",
+        "measurements": {
+          "128": {
+            "attention_output_relative_l2": {
+              "clamped": 0.8221649721857341,
+              "unclamped_left": 39.21825363094741,
+              "unclamped_right": 39.24030664324469
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 902007002,
+            "raw_negative_fraction": 0.2743051374445156,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9730224609375,
+              "p05": 0.9999896883964539,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9703553318977356,
+              "p05": 0.9999907612800598,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "32": {
+            "attention_output_relative_l2": {
+              "clamped": 1.4950136270514536,
+              "unclamped_left": 3.45699605086094,
+              "unclamped_right": 3.4570741406038783
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 616564622,
+            "raw_negative_fraction": 0.18750058813970916,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9975616931915283,
+              "p05": 0.9999985694885254,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9975622296333313,
+              "p05": 0.9999985098838806,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "64": {
+            "attention_output_relative_l2": {
+              "clamped": 1.1882982017511108,
+              "unclamped_left": 57.01535638401125,
+              "unclamped_right": 57.18434119357071
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 735302363,
+            "raw_negative_fraction": 0.22360936810775678,
+            "raw_row_sum_distribution": {
+              "minimum": 0.941131591796875,
+              "p05": 0.9999961853027344,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9448559880256653,
+              "p05": 0.999996542930603,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          }
+        },
+        "official_step": 16,
+        "state_index": 15,
+        "trajectory_index": 0
+      },
+      {
+        "document_id": "fineweb_edu:sample-10BT:train:1703",
+        "measurements": {
+          "128": {
+            "attention_output_relative_l2": {
+              "clamped": 0.7780996306601187,
+              "unclamped_left": 144.96118984006202,
+              "unclamped_right": 144.4683132789265
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 899754769,
+            "raw_negative_fraction": 0.2736202213837176,
+            "raw_row_sum_distribution": {
+              "minimum": 0.92529296875,
+              "p05": 0.9999895095825195,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9284945726394653,
+              "p05": 0.9999907612800598,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "32": {
+            "attention_output_relative_l2": {
+              "clamped": 1.1947578553747698,
+              "unclamped_left": 4.412176787697964,
+              "unclamped_right": 4.4129291340097785
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 615705415,
+            "raw_negative_fraction": 0.1872392987110177,
+            "raw_row_sum_distribution": {
+              "minimum": 0.996429443359375,
+              "p05": 0.9999985694885254,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9951269626617432,
+              "p05": 0.9999986290931702,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "64": {
+            "attention_output_relative_l2": {
+              "clamped": 0.8378335740830247,
+              "unclamped_left": 7.550645713063671,
+              "unclamped_right": 7.546762213636756
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 731816965,
+            "raw_negative_fraction": 0.22254943999708915,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9168156385421753,
+              "p05": 0.999996542930603,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9168155193328857,
+              "p05": 0.9999964237213135,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          }
+        },
+        "official_step": 24,
+        "state_index": 23,
+        "trajectory_index": 0
+      },
+      {
+        "document_id": "fineweb_edu:sample-10BT:train:1703",
+        "measurements": {
+          "128": {
+            "attention_output_relative_l2": {
+              "clamped": 0.7812464902114158,
+              "unclamped_left": 19.317147597692948,
+              "unclamped_right": 19.303873054665054
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 895625738,
+            "raw_negative_fraction": 0.27236456104687284,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9629878997802734,
+              "p05": 0.9999892711639404,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9630163908004761,
+              "p05": 0.9999905824661255,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "32": {
+            "attention_output_relative_l2": {
+              "clamped": 1.3535776979474847,
+              "unclamped_left": 4.380875809159312,
+              "unclamped_right": 4.380332105025302
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 611915393,
+            "raw_negative_fraction": 0.18608673281815588,
+            "raw_row_sum_distribution": {
+              "minimum": 0.9934272766113281,
+              "p05": 0.9999985694885254,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.997700035572052,
+              "p05": 0.9999986290931702,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          },
+          "64": {
+            "attention_output_relative_l2": {
+              "clamped": 0.9757664312936075,
+              "unclamped_left": 67.6933637418072,
+              "unclamped_right": 67.8287909005947
+            },
+            "raw_element_count": 3288334336,
+            "raw_negative_count": 731876108,
+            "raw_negative_fraction": 0.22256742569865012,
+            "raw_row_sum_distribution": {
+              "minimum": 0.96484375,
+              "p05": 0.999996542930603,
+              "p50": 1.0
+            },
+            "raw_row_sum_nonpositive_fraction": 0.0,
+            "right_row_sum_distribution": {
+              "minimum": 0.9580172300338745,
+              "p05": 0.9999964833259583,
+              "p50": 1.0
+            },
+            "row_count": 1605632,
+            "row_nonpositive_count": 0
+          }
+        },
+        "official_step": 33,
+        "state_index": 32,
+        "trajectory_index": 0
+      }
+    ]
+  },
+  "model": "dream",
+  "purpose": "exploratory follow-up to the D2 adversarial panel",
+  "reproducibility": {
+    "git": {
+      "commit": "225f3ae3798d332feeeb13fca09a02cee2d95fc5",
+      "dirty": true,
+      "status_porcelain": [
+        "?? dream_hook_probe.py",
+        "?? gpu_smoke.py",
+        "?? llada_probe.py",
+        "?? llada_probe_a.py",
+        "?? llada_probe_b.py",
+        "?? llada_probe_c.py",
+        "?? phase0/data/a1r_report.json",
+        "?? phase0/data/a1r_report.txt",
+        "?? phase0/data/bridge_dream.json",
+        "?? phase0/data/bridge_llada.json",
+        "?? phase0/data/eval_dream.json",
+        "?? phase0/data/eval_dream.json.prenull.bak",
+        "?? phase0/data/eval_llada.json",
+        "?? phase0/data/eval_llada.json.prenull.bak",
+        "?? phase0/data/w6_nystrom_clamp_llada.json",
+        "?? phase0/scripts/w6_followup.py",
+        "?? phase0/tests/test_w6_followup.py",
+        "?? w1_download.py",
+        "?? w1_model_check.py"
+      ]
+    },
+    "python": "3.12.3",
+    "script": "/home/nss/vcycle-masked-diffusion/phase0/scripts/w6_followup.py",
+    "script_sha256": "26ceb1dad8546d6ccb4039f254c929e646e7a3a7c6d9793f00aa362c171453c9",
+    "torch": "2.10.0+rocm7.13.0a20260513"
+  },
+  "schema_version": 1,
+  "seed": {
+    "base": 6106041,
+    "schedule": "base + synthetic_state_index; real states use cached trajectory seeds"
+  },
+  "selected_states": [
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:1703",
+      "official_step": 8,
+      "state_index": 7,
+      "trajectory_index": 0,
+      "trajectory_seed": 6103041
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:1703",
+      "official_step": 16,
+      "state_index": 15,
+      "trajectory_index": 0,
+      "trajectory_seed": 6103041
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:1703",
+      "official_step": 24,
+      "state_index": 23,
+      "trajectory_index": 0,
+      "trajectory_seed": 6103041
+    },
+    {
+      "document_id": "fineweb_edu:sample-10BT:train:1703",
+      "official_step": 33,
+      "state_index": 32,
+      "trajectory_index": 0,
+      "trajectory_seed": 6103041
+    }
+  ],
+  "task": "nystrom-clamp",
+  "unclamped_right_flops": {
+    "128": {
+      "approximate_totals": [
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0,
+        8813840695296.0
+      ],
+      "average_constraint_met": false,
+      "dense_totals": [
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0
+      ],
+      "feasible": false,
+      "formula": {
+        "dense_L2_AV_term_present": false,
+        "landmarks_bridge_and_pinv": "layers * hq * (2*d*L + 4*L*m^2 + 8*m^3)",
+        "qk_and_softmax": "layers * (2*d + 5) * small_edges",
+        "right_associated_av": "layers * 2*d * small_edges",
+        "row_normalization": "layers * hq * (4*L*m + 2*m^2 + L*d)",
+        "small_edges": "hq * (2*L*m + m^2)"
+      },
+      "m": 128,
+      "per_step": {
+        "dense": 1700068851712.0,
+        "landmarks_bridge_and_pinv": 118791077888.0,
+        "qk_and_softmax": 110634467328.0,
+        "ratio": 0.199400084622824,
+        "right_associated_av": 108515033088.0,
+        "right_associated_row_normalization": 1053294592.0,
+        "total": 338993872896.0
+      },
+      "rho": 0.125,
+      "total_ratio": 0.199400084622824,
+      "trajectory_cap_multiplier": 1.15,
+      "trajectory_within_cap": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "32": {
+      "approximate_totals": [
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0,
+        1589850243072.0
+      ],
+      "average_constraint_met": true,
+      "dense_totals": [
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0
+      ],
+      "feasible": true,
+      "formula": {
+        "dense_L2_AV_term_present": false,
+        "landmarks_bridge_and_pinv": "layers * hq * (2*d*L + 4*L*m^2 + 8*m^3)",
+        "qk_and_softmax": "layers * (2*d + 5) * small_edges",
+        "right_associated_av": "layers * 2*d * small_edges",
+        "row_normalization": "layers * hq * (4*L*m + 2*m^2 + L*d)",
+        "small_edges": "hq * (2*L*m + m^2)"
+      },
+      "m": 32,
+      "per_step": {
+        "dense": 1700068851712.0,
+        "landmarks_bridge_and_pinv": 7193231360.0,
+        "qk_and_softmax": 27030011904.0,
+        "ratio": 0.035968005772485497,
+        "right_associated_av": 26512195584.0,
+        "right_associated_row_normalization": 412647424.0,
+        "total": 61148086272.0
+      },
+      "rho": 0.125,
+      "total_ratio": 0.035968005772485497,
+      "trajectory_cap_multiplier": 1.15,
+      "trajectory_within_cap": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "64": {
+      "approximate_totals": [
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0,
+        3559384285184.0
+      ],
+      "average_constraint_met": true,
+      "dense_totals": [
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0,
+        44201790144512.0
+      ],
+      "feasible": true,
+      "formula": {
+        "dense_L2_AV_term_present": false,
+        "landmarks_bridge_and_pinv": "layers * hq * (2*d*L + 4*L*m^2 + 8*m^3)",
+        "qk_and_softmax": "layers * (2*d + 5) * small_edges",
+        "right_associated_av": "layers * 2*d * small_edges",
+        "row_normalization": "layers * hq * (4*L*m + 2*m^2 + L*d)",
+        "small_edges": "hq * (2*L*m + m^2)"
+      },
+      "m": 64,
+      "per_step": {
+        "dense": 1700068851712.0,
+        "landmarks_bridge_and_pinv": 28361883648.0,
+        "qk_and_softmax": 54479093760.0,
+        "ratio": 0.08052579485009671,
+        "right_associated_av": 53435432960.0,
+        "right_associated_row_normalization": 622985216.0,
+        "total": 136899395584.0
+      },
+      "rho": 0.125,
+      "total_ratio": 0.08052579485009671,
+      "trajectory_cap_multiplier": 1.15,
+      "trajectory_within_cap": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  }
+}
