@@ -162,3 +162,15 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     the A1R worst-case conjunction power bracketing the achieved `n`
     (`n=176: 0.937`, `n=192: 0.961`) rather than silently resolving the
     conflict. No margin, estimand or decision rule changed.
+20. **`phase0-prereg-A1R` タグの遡及付与(2026-09-01)。** A1R は margin の
+    再アンカーと `n_eval` 再登録という仮説変更を含む事前登録改訂であるが、
+    当時タグが作成されず、git 履歴上は A0R → A1 → B の次が判定コミットに
+    なっていた。A1R の凍結自体は成果物側に証拠が残っている:
+    `a1r_report.json` は dev187 で 2026-08-26T01:36:33Z に生成され、
+    eval は 2026-08-27T02:31Z 以降に開始、両モデルの eval JSON が
+    `a1r_gate.sha256 = 9afee9d9…` を記録しており、これは 22ee0fa で版管理に
+    入った `a1r_report.json` の SHA-256 と一致する。したがって「A1R 凍結 →
+    eval 実行」の順序は SHA 鎖で検証可能である。タグは A1R 手続きコードの
+    凍結点であり eval 開始前である `bece69e` に対して、**遡及付与である旨を
+    注釈本文に明記した上で**付与した。タグの作成日時(2026-09-01)は凍結日時
+    ではない。凍結された margin・n_eval・判定規則は一切変更していない。
