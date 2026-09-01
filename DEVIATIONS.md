@@ -397,3 +397,36 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     391), so the all-layer replacement used throughout this study may be rate-limited
     by those layers. Layer-selective replacement is now recorded as the most
     promising untested design. Nothing here touches G0-core or the S2 verdict.
+28. **Peer-review round: measurement re-scoping and a second refuted mechanism
+    claim (2026-09-02).** A second adversarial panel (reviewer stance + numeric
+    audit) found that the mechanism measurement `w7_mechanism.py` was mis-scoped
+    in two ways: it aggregated over all 2048 query rows although the decision KL
+    is measured only on the 192-243 masked-suffix positions, and its "top-58"
+    was the global top-58 rather than the far-field top-58 outside the +/-64
+    window that `hybrid_topk(k=58, w=128)` actually uses. `w8_review_response.py`
+    re-measured on masked-suffix rows with the method's real far-field selection
+    (`w8_selection_masked_*`) and added a same-dimension subspace comparison
+    (`w8_subspace_*`), a 29-configuration pooling grid (`w8_pool_grid_*`), and an
+    eval-split check of the best pooling point (`w8_pool_best_eval_*`). All are
+    exploratory (`confirmatory: false`); G0-core and S2 are untouched.
+    Consequences for the report: (a) the second-draft claim that per-query
+    far-field selections are "nearly disjoint" (pairwise Jaccard 0.073 / 0.027)
+    is **withdrawn** - correctly scoped, the Jaccard is 0.433 / 0.201 and 128
+    queries' far-58 sets union to only 247 / 502 keys; (b) the same-dimension
+    comparison directly supports "low-rank but not poolable": at r=248 the
+    position-block subspace captures 0.336 / 0.192 of spectral energy versus
+    ~1.000 optimal and 0.122 random; (c) block capture is anti-correlated with
+    low-rankness across the 4 sampled layers per model (Dream layer 0: rank90
+    1003, block capture 0.975; Dream layer 9: rank90 1.0, block capture 0.073,
+    below random); (d) the 29-point grid brackets the pooling optimum inside the
+    grid (LLaDA w=24, Dream w=48) and fidelity is monotone in retained
+    interactions only at fixed w (r = -0.83..-0.997), not across w; (e) the best
+    pooling geometry loses to `hybrid_topk` in **0/180** eval documents in both
+    models (KL 0.50404 vs 0.03972; 0.30007 vs 0.03728). Section 7.1 was rewritten
+    a third time from these measurements; `w7_*.json` are retained as artifacts
+    but no longer cited for claims. Also corrected in this round: "8/8 core
+    failures under the registered aggregation" (it is 7/8; Dream E1-P passes),
+    "33% fewer interactions" (25% fewer), "L^2 is unavoidable" (the right-
+    associated Nystrom is budget-feasible at m=32/64; it is excluded by accuracy),
+    Dream's mask ratios, and the title, whose "high mask rate" is the suffix mask
+    fraction (9.4-11.9% of the whole sequence).

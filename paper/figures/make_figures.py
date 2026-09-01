@@ -192,7 +192,7 @@ def figure_2() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.6), sharey=True)
     for ax, model in zip(axes, MODELS):
         grid = _load(f"w3_grid_{model}.json")
-        frontier = _load(f"w6_pool_frontier_{model}.json")
+        grid_w8 = _load(f"w8_pool_grid_{model}.json")
 
         seen: set[str] = set()
         for entry in grid["results"]:
@@ -230,26 +230,24 @@ def figure_2() -> None:
                 zorder=4,
             )
 
-        sweep = sorted(
+        points = sorted(
             (
-                (entry["retained_interactions_per_query"],
-                 entry["tuning_fidelity"][
-                     "position_pair_kl_document_median_then_across_documents_median"
-                 ],
-                 entry["solved_parameters"]["w"])
-                for entry in frontier["results"]
-                if entry["point_id"].startswith("frontier_")
+                entry["retained_interactions_per_query"],
+                entry["tuning_fidelity"][
+                    "position_pair_kl_document_median_then_across_documents_median"
+                ],
             )
+            for entry in grid_w8["results"]
+            if entry.get("status") == "completed"
         )
-        xs = [row[0] for row in sweep]
-        ys = [row[1] for row in sweep]
-        ax.plot(xs, ys, color=SERIES_2, linewidth=1.2, alpha=0.55, zorder=2)
+        xs = [row[0] for row in points]
+        ys = [row[1] for row in points]
         ax.scatter(
-            xs, ys, s=26, marker="o", facecolor=SURFACE,
-            edgecolor=SERIES_2, linewidth=1.2, zorder=3,
+            xs, ys, s=22, marker="o", facecolor=SURFACE,
+            edgecolor=SERIES_2, linewidth=1.1, zorder=3,
         )
         ax.annotate(
-            "hybrid_pool (g,w) sweep",
+            f"hybrid_pool (g,w) grid, {len(points)} feasible",
             (float(np.mean(xs)), min(ys)),
             textcoords="offset points",
             xytext=(0, -16),
@@ -284,7 +282,7 @@ def figure_2() -> None:
                    label="query-agnostic, pooling family"),
         plt.Line2D([], [], marker="o", linestyle="none", markersize=6,
                    markerfacecolor=SURFACE, markeredgecolor=SERIES_2,
-                   label="pooling geometry sweep"),
+                   label="pooling geometry grid (29 configs, 23 feasible)"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.03))
     fig.tight_layout(rect=(0, 0.10, 1, 1))
@@ -411,100 +409,62 @@ def figure_4() -> None:
 
 
 def figure_5() -> None:
-    """Low-rank, yet not poolable: the subspace is not the positional one."""
+    """Low-rank, yet not poolable: same-dimension subspace comparison (w8)."""
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.2))
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.2), gridspec_kw={"width_ratios": [1, 1.25]})
 
-    # (a) energy capture curves per layer, with the pooling budget marked
+    # (a) captured spectral energy at the frozen representative's dimension (248)
     ax = axes[0]
-    styles = {"llada": ("-", SERIES_1), "dream": ("--", SERIES_2)}
-    for model in MODELS:
-        spectrum = _load(f"w7_spectrum_{model}.json")["aggregate"]
-        linestyle, color = styles[model]
-        for entry in spectrum["layer_breakdown"]:
-            capture = entry["metrics"]["energy_capture"]
-            ranks = sorted(int(key) for key in capture)
-            ax.plot(
-                ranks,
-                [capture[str(rank)] for rank in ranks],
-                linestyle=linestyle,
-                color=color,
-                linewidth=1.1,
-                alpha=0.55,
-                zorder=2,
-            )
-        overall = spectrum["overall"]["energy_capture"]
-        ranks = sorted(int(key) for key in overall)
-        ax.plot(
-            ranks,
-            [overall[str(rank)] for rank in ranks],
-            linestyle=linestyle,
-            color=color,
-            linewidth=2.2,
-            zorder=3,
-            label=f"{MODEL_LABEL[model]} (median)",
+    kinds = [("captured_optimal", "optimal"), ("captured_block", "position\nblocks"), ("captured_random", "random")]
+    positions = np.arange(len(kinds))
+    width = 0.36
+    for offset, (model, color) in enumerate(zip(MODELS, (SERIES_1, SERIES_2))):
+        cfg = _load(f"w8_subspace_{model}.json")["aggregate"]["overall"]["configurations"]["g16_w128"]
+        values = [cfg[key] for key, _ in kinds]
+        bars = ax.bar(
+            positions + (offset - 0.5) * width, values, width=width - 0.03,
+            color=color, edgecolor=SURFACE, linewidth=1.0, label=MODEL_LABEL[model], zorder=3,
         )
-    ax.axvline(248, color=INK_2, linewidth=1.0, zorder=4)
-    ax.annotate(
-        "pooling budget\n248 interactions/query",
-        (248, 0.18),
-        textcoords="offset points",
-        xytext=(-7, 0),
-        ha="right",
-        fontsize=6.5,
-        color=INK_2,
-        zorder=5,
-    )
-    ax.axhline(0.90, color=INK_MUTED, linewidth=0.8, zorder=1)
-    ax.set_xscale("log", base=2)
-    ax.set_xlabel("singular values retained (log$_2$)")
-    ax.set_ylabel("cumulative spectral energy")
-    ax.set_ylim(0, 1.02)
-    ax.set_title("Attention is low-rank — thin lines are layers", color=INK, loc="left")
-    ax.legend(loc="lower right")
+        for rect, value in zip(bars, values):
+            ax.annotate(f"{value:.3f}", (rect.get_x() + rect.get_width() / 2, value),
+                        textcoords="offset points", xytext=(0, 3), ha="center",
+                        fontsize=6.5, color=INK_2, zorder=4)
+    ax.set_xticks(positions)
+    ax.set_xticklabels([label for _, label in kinds], fontsize=7.5)
+    ax.set_ylim(0, 1.12)
+    ax.set_ylabel("spectral energy captured\n(same dimension r = 248, masked-suffix rows)")
+    ax.set_title("Low-rank, but not in the positional subspace", color=INK, loc="left")
+    ax.legend(loc="upper right")
     ax.grid(axis="y")
     ax.set_axisbelow(True)
     _despine(ax)
 
-    # (b) why the positional subspace is the wrong one
+    # (b) per-layer capture by the position-block subspace, against the random level
     ax = axes[1]
-    metrics = [
-        ("top58_local_fraction_pm64", "top-58 keys inside a ±64 window"),
-        ("top58_pair_jaccard", "Jaccard between two queries'\ntop-58 sets"),
-    ]
-    positions = np.arange(len(metrics))
-    width = 0.36
-    for offset, model in enumerate(MODELS):
-        overall = _load(f"w7_selection_{model}.json")["aggregate"]["overall"]
-        values = [overall[key]["median"] for key, _ in metrics]
-        bars = ax.barh(
-            positions + (offset - 0.5) * width,
-            values,
-            height=width - 0.03,
-            color=SERIES_1 if model == "llada" else SERIES_2,
-            edgecolor=SURFACE,
-            linewidth=1.0,
-            label=MODEL_LABEL[model],
-            zorder=3,
-        )
-        for rect, value in zip(bars, values):
-            ax.annotate(
-                f"{value:.3f}",
-                (value, rect.get_y() + rect.get_height() / 2),
-                textcoords="offset points",
-                xytext=(4, 0),
-                va="center",
-                fontsize=7,
-                color=INK_2,
-                zorder=4,
-            )
-    ax.set_yticks(positions)
-    ax.set_yticklabels([label for _, label in metrics], fontsize=7.5)
-    ax.invert_yaxis()
-    ax.set_xlim(0, 0.62)
-    ax.set_xlabel("median over 512 samples")
-    ax.set_title("…but not in the positional subspace", color=INK, loc="left")
-    ax.legend(loc="lower right")
+    rows: list[tuple[str, float, float, str]] = []
+    for model, color in zip(MODELS, (SERIES_1, SERIES_2)):
+        breakdown = _load(f"w8_subspace_{model}.json")["aggregate"]["layer_breakdown"]
+        for entry in breakdown:
+            cfg = entry["metrics"]["configurations"]["g16_w128"]
+            rows.append((f"{MODEL_LABEL[model].split('-')[0]} L{entry['layer']}",
+                         cfg["captured_block"], cfg["captured_random"], color))
+    y = np.arange(len(rows))
+    ax.barh(y, [row[1] for row in rows], height=0.62,
+            color=[row[3] for row in rows], edgecolor=SURFACE, linewidth=1.0, zorder=3)
+    random_level = float(np.mean([row[2] for row in rows]))
+    ax.axvline(random_level, color=INK_2, linewidth=0.9, zorder=4)
+    ax.annotate(f"random subspace ≈ {random_level:.2f}", (random_level, -0.7),
+                textcoords="offset points", xytext=(4, 0), fontsize=6.5, color=INK_2, va="center")
+    for position, row in enumerate(rows):
+        ax.annotate(f"{row[1]:.3f}", (row[1], position), textcoords="offset points",
+                    xytext=(4, 0), va="center", fontsize=6.5, color=INK_2, zorder=4)
+    ax.set_yticks(y)
+    ax.set_yticklabels([row[0] for row in rows], fontsize=7.5)
+    # Inverted axis with headroom above the first bar for the reference label.
+    ax.set_ylim(len(rows) - 0.4, -1.0)
+    ax.set_xlim(0, 1.12)
+    ax.set_xlabel("energy captured by the position-block subspace (r = 248)")
+    ax.set_title("Diffuse layers pool; concentrated layers do not", color=INK, loc="left")
     ax.grid(axis="x")
     ax.set_axisbelow(True)
     _despine(ax, keep=("bottom",))
