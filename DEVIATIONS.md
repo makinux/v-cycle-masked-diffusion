@@ -148,3 +148,17 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     became unavailable. The registry now exposes all four nulls, a regression
     test asserts every name `w4_eval` resolves is present, and the null
     conditions are re-measured for both models. No frozen definition changed.
+19. **Completion floor constant versus the A1R re-registered `n_eval`
+    (2026-09-01).** `w4_eval.REGISTERED_COMPLETION_FLOOR = 256` was frozen with
+    the A0R sample size `n_eval = 280`, whose justification was the A0R power
+    simulation at `n = 256` (`0.879`). A1R took the
+    `out_of_band_margins_reanchored_and_n_eval_resimulated` branch, re-anchored
+    the E2/E3/E4 margins on the bridge SD and re-simulated, registering
+    `n_eval = 180` (`minimum_candidate_n = 144`, safety factor 1.25). The eval
+    ran at exactly 180 documents with zero failures in every core cell, so the
+    A1R registration is met, but `w4_eval` still stamps
+    `small_invocation_is_nonconfirmatory: true` because 180 < 256. The stale
+    constant was never updated at A1R. `w5_decide.py` reports both readings and
+    the A1R worst-case conjunction power bracketing the achieved `n`
+    (`n=176: 0.937`, `n=192: 0.961`) rather than silently resolving the
+    conflict. No margin, estimand or decision rule changed.

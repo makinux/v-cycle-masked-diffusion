@@ -1,0 +1,2637 @@
+{
+  "band": {
+    "inclusive": true,
+    "lower": 0.8,
+    "upper": 1.25
+  },
+  "branch": "out_of_band_margins_reanchored_and_n_eval_resimulated",
+  "bridge_measurement_valid": true,
+  "bridge_ok": false,
+  "created_at_utc": "2026-08-26T01:36:33.177500+00:00",
+  "eval_authorized": true,
+  "execution": {
+    "device": "cpu",
+    "python": "3.12.3",
+    "seed": 6102552
+  },
+  "frozen_constants": {
+    "bridge_band": [
+      0.8,
+      1.25
+    ],
+    "bridge_band_inclusive": true,
+    "bridge_sd_bootstrap_resamples": 2000,
+    "cluster_bootstrap_resamples": 10000,
+    "margin_coefficients": {
+      "E2": 0.15,
+      "E3": 0.15,
+      "E4": 0.3
+    },
+    "pilot_sd_bootstrap_resamples": 2000,
+    "power_simulation_iterations": 2000,
+    "sd_ddof": 1
+  },
+  "inputs": {
+    "a1_margins": {
+      "path": "phase0/data/a1_margins.json",
+      "sha256": "b6ababf11241c290b0784123640299064daf626395c2f639d2edbba934e8b3c9"
+    },
+    "a1_neval": {
+      "path": "phase0/data/neval_report.json",
+      "sha256": "4c867e45bcd7ab07b6c5607209d3dc789aceafab7736077d4b9d2c2080e19849"
+    },
+    "bridge": {
+      "dream": {
+        "path": "phase0/data/bridge_dream.json",
+        "sha256": "f6c9f1804f69c78ae76e2fe05e54ead9971fb0053a6c092d3e127e87bd71f2ef"
+      },
+      "llada": {
+        "path": "phase0/data/bridge_llada.json",
+        "sha256": "99e19feb7636981dd6dfbf415fc3b1985d26b02035aaf9299737f309e41200c4"
+      }
+    },
+    "pilot": {
+      "dream": {
+        "path": "phase0/data/pilot_dream.json",
+        "sha256": "c37d0463621adc91c48ec7a98025c6d3b8a28a3ed4501a99abbb59b2f19491af"
+      },
+      "llada": {
+        "path": "phase0/data/pilot_llada.json",
+        "sha256": "943cc04316f61ee09b5f211dde534626c6eda9592a22ccfe7b550257f45f58d2"
+      }
+    }
+  },
+  "llada_L4096_role": "exploratory_only_not_confirmatory",
+  "main_sequence_length": 2048,
+  "margin_sd_overrides": {
+    "dream": {
+      "E2": 0.12261421968089403,
+      "E3": 0.016910973643669457,
+      "E4": 0.25084033487884483
+    },
+    "llada": {
+      "E2": 0.18463643367637017,
+      "E3": 0.02839652577020585,
+      "E4": 0.3395877841773143
+    }
+  },
+  "margins_after_A1R": {
+    "dream": {
+      "E2": {
+        "coefficient": 0.15,
+        "decision_boundary": 0.018392132952134103,
+        "margin": 0.018392132952134103,
+        "sd_anchor": 0.12261421968089403,
+        "sd_source": "A1R bridge"
+      },
+      "E3": {
+        "coefficient": 0.15,
+        "decision_boundary": 0.0025366460465504185,
+        "margin": 0.0025366460465504185,
+        "sd_anchor": 0.016910973643669457,
+        "sd_source": "A1R bridge"
+      },
+      "E4": {
+        "coefficient": 0.3,
+        "decision_boundary": -0.07525210046365345,
+        "noninferiority_width": 0.07525210046365345,
+        "sd_anchor": 0.25084033487884483,
+        "sd_source": "A1R bridge"
+      }
+    },
+    "llada": {
+      "E2": {
+        "coefficient": 0.15,
+        "decision_boundary": 0.027695465051455526,
+        "margin": 0.027695465051455526,
+        "sd_anchor": 0.18463643367637017,
+        "sd_source": "A1R bridge"
+      },
+      "E3": {
+        "coefficient": 0.15,
+        "decision_boundary": 0.004259478865530878,
+        "margin": 0.004259478865530878,
+        "sd_anchor": 0.02839652577020585,
+        "sd_source": "A1R bridge"
+      },
+      "E4": {
+        "coefficient": 0.3,
+        "decision_boundary": -0.10187633525319428,
+        "noninferiority_width": 0.10187633525319428,
+        "sd_anchor": 0.3395877841773143,
+        "sd_source": "A1R bridge"
+      }
+    }
+  },
+  "n_eval": {
+    "minimum_candidate_n": 144,
+    "n_eval": 180,
+    "power_target": 0.8,
+    "safety_factor": 1.25,
+    "status": "selected"
+  },
+  "protocol": "phase0-prereg-A1R variance bridge decision",
+  "ratios": {
+    "dream": {
+      "E2": {
+        "ratio": 0.10645636455468566,
+        "sd_bridge": 0.12261421968089403,
+        "sd_pilot": 1.1517791368679346,
+        "within_inclusive_band": false
+      },
+      "E3": {
+        "ratio": 0.08829846252569057,
+        "sd_bridge": 0.016910973643669457,
+        "sd_pilot": 0.19152059005273375,
+        "within_inclusive_band": false
+      },
+      "E4": {
+        "ratio": 9.179522464286903,
+        "sd_bridge": 0.25084033487884483,
+        "sd_pilot": 0.027326076694593172,
+        "within_inclusive_band": false
+      }
+    },
+    "llada": {
+      "E2": {
+        "ratio": 0.7716500534407997,
+        "sd_bridge": 0.18463643367637017,
+        "sd_pilot": 0.23927482782262946,
+        "within_inclusive_band": false
+      },
+      "E3": {
+        "ratio": 0.6687187101886419,
+        "sd_bridge": 0.02839652577020585,
+        "sd_pilot": 0.042464081440454,
+        "within_inclusive_band": false
+      },
+      "E4": {
+        "ratio": 1.486889663021086,
+        "sd_bridge": 0.3395877841773143,
+        "sd_pilot": 0.22838801870969663,
+        "within_inclusive_band": false
+      }
+    }
+  },
+  "schema_version": 1,
+  "secondary_threshold_registration_note": "A0R placeholder absolute thresholds are registered unchanged at A1R; E5/E6/E7 remain secondary and cannot block G0-core",
+  "secondary_thresholds_registered": {
+    "E5": {
+      "direction": "lower",
+      "rule": "CI lower bound > 0.30, subject to E5 range/adoption validity",
+      "threshold": 0.3
+    },
+    "E6": {
+      "direction": "upper",
+      "rule": "CI upper bound < -0.01 nat/token",
+      "threshold": -0.01
+    },
+    "E7": {
+      "direction": "lower",
+      "rule": "CI lower bound > 0.01 nat, with frozen kappa eligibility reported",
+      "threshold": 0.01
+    }
+  },
+  "simulation": [
+    {
+      "conjunction_probability": 0.003,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.003,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99975,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.1005,
+              "individual_core_holm_probability": {
+                "E1-P": 0.3255,
+                "E2": 0.3055,
+                "E3": 0.302,
+                "E4": 0.946
+              },
+              "mean_available_documents": {
+                "E1-P": 24.0,
+                "E2": 24.0,
+                "E3": 24.0,
+                "E4": 24.0,
+                "E5": 23.994,
+                "E6": 24.0,
+                "E7": 24.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.476,
+                "E6": 0.0635,
+                "E7": 0.041
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997916666666666,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.029,
+              "individual_core_holm_probability": {
+                "E1-P": 0.293,
+                "E2": 0.167,
+                "E3": 0.1655,
+                "E4": 0.207
+              },
+              "mean_available_documents": {
+                "E1-P": 24.0,
+                "E2": 24.0,
+                "E3": 24.0,
+                "E4": 24.0,
+                "E5": 23.995,
+                "E6": 24.0,
+                "E7": 24.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.424,
+                "E6": 0.0475,
+                "E7": 0.0445
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0012229063741758812,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.01,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99975,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.193,
+              "individual_core_holm_probability": {
+                "E1-P": 0.334,
+                "E2": 0.302,
+                "E3": 0.299,
+                "E4": 0.9425
+              },
+              "mean_available_documents": {
+                "E1-P": 24.0,
+                "E2": 24.0,
+                "E3": 24.0,
+                "E4": 24.0,
+                "E5": 23.994,
+                "E6": 24.0,
+                "E7": 24.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.4775,
+                "E6": 0.056,
+                "E7": 0.035
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997916666666666,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.0445,
+              "individual_core_holm_probability": {
+                "E1-P": 0.2935,
+                "E2": 0.159,
+                "E3": 0.175,
+                "E4": 0.216
+              },
+              "mean_available_documents": {
+                "E1-P": 24.0,
+                "E2": 24.0,
+                "E3": 24.0,
+                "E4": 24.0,
+                "E5": 23.995,
+                "E6": 24.0,
+                "E7": 24.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.4485,
+                "E6": 0.0575,
+                "E7": 0.0485
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0022248595461286987,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.0012229063741758812,
+      "n": 24,
+      "worst_case_conjunction_probability": 0.003
+    },
+    {
+      "conjunction_probability": 0.014,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.014,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999671875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.1885,
+              "individual_core_holm_probability": {
+                "E1-P": 0.448,
+                "E2": 0.4105,
+                "E3": 0.4125,
+                "E4": 0.942
+              },
+              "mean_available_documents": {
+                "E1-P": 32.0,
+                "E2": 32.0,
+                "E3": 32.0,
+                "E4": 32.0,
+                "E5": 31.9895,
+                "E6": 32.0,
+                "E7": 32.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.5625,
+                "E6": 0.0655,
+                "E7": 0.0345
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999859375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.072,
+              "individual_core_holm_probability": {
+                "E1-P": 0.395,
+                "E2": 0.2375,
+                "E3": 0.25,
+                "E4": 0.296
+              },
+              "mean_available_documents": {
+                "E1-P": 32.0,
+                "E2": 32.0,
+                "E3": 32.0,
+                "E4": 32.0,
+                "E5": 31.9955,
+                "E6": 32.0,
+                "E7": 32.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.477,
+                "E6": 0.0555,
+                "E7": 0.0575
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.002627165773224065,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.0225,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999671875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.3035,
+              "individual_core_holm_probability": {
+                "E1-P": 0.4525,
+                "E2": 0.4165,
+                "E3": 0.4265,
+                "E4": 0.9355
+              },
+              "mean_available_documents": {
+                "E1-P": 32.0,
+                "E2": 32.0,
+                "E3": 32.0,
+                "E4": 32.0,
+                "E5": 31.9895,
+                "E6": 32.0,
+                "E7": 32.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.552,
+                "E6": 0.068,
+                "E7": 0.042
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999859375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.082,
+              "individual_core_holm_probability": {
+                "E1-P": 0.3965,
+                "E2": 0.239,
+                "E3": 0.244,
+                "E4": 0.2845
+              },
+              "mean_available_documents": {
+                "E1-P": 32.0,
+                "E2": 32.0,
+                "E3": 32.0,
+                "E4": 32.0,
+                "E5": 31.9955,
+                "E6": 32.0,
+                "E7": 32.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.503,
+                "E6": 0.0635,
+                "E7": 0.043
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0033161536454151216,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.002627165773224065,
+      "n": 32,
+      "worst_case_conjunction_probability": 0.014
+    },
+    {
+      "conjunction_probability": 0.045,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.045,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99985,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.32,
+              "individual_core_holm_probability": {
+                "E1-P": 0.5765,
+                "E2": 0.54,
+                "E3": 0.546,
+                "E4": 0.953
+              },
+              "mean_available_documents": {
+                "E1-P": 40.0,
+                "E2": 40.0,
+                "E3": 40.0,
+                "E4": 40.0,
+                "E5": 39.994,
+                "E6": 40.0,
+                "E7": 40.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.648,
+                "E6": 0.063,
+                "E7": 0.034
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.134,
+              "individual_core_holm_probability": {
+                "E1-P": 0.476,
+                "E2": 0.3035,
+                "E3": 0.323,
+                "E4": 0.4055
+              },
+              "mean_available_documents": {
+                "E1-P": 40.0,
+                "E2": 40.0,
+                "E3": 40.0,
+                "E4": 40.0,
+                "E5": 39.992,
+                "E6": 40.0,
+                "E7": 40.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.5825,
+                "E6": 0.0745,
+                "E7": 0.06
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.004635461142108733,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.045,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99985,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.391,
+              "individual_core_holm_probability": {
+                "E1-P": 0.553,
+                "E2": 0.5215,
+                "E3": 0.5195,
+                "E4": 0.9555
+              },
+              "mean_available_documents": {
+                "E1-P": 40.0,
+                "E2": 40.0,
+                "E3": 40.0,
+                "E4": 40.0,
+                "E5": 39.994,
+                "E6": 40.0,
+                "E7": 40.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.6565,
+                "E6": 0.0735,
+                "E7": 0.033
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.1275,
+              "individual_core_holm_probability": {
+                "E1-P": 0.4745,
+                "E2": 0.292,
+                "E3": 0.303,
+                "E4": 0.3845
+              },
+              "mean_available_documents": {
+                "E1-P": 40.0,
+                "E2": 40.0,
+                "E3": 40.0,
+                "E4": 40.0,
+                "E5": 39.992,
+                "E6": 40.0,
+                "E7": 40.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.578,
+                "E6": 0.065,
+                "E7": 0.0545
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.004635461142108733,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.004635461142108733,
+      "n": 40,
+      "worst_case_conjunction_probability": 0.045
+    },
+    {
+      "conjunction_probability": 0.085,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.085,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998229166666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.4015,
+              "individual_core_holm_probability": {
+                "E1-P": 0.6535,
+                "E2": 0.6035,
+                "E3": 0.6005,
+                "E4": 0.9215
+              },
+              "mean_available_documents": {
+                "E1-P": 48.0,
+                "E2": 48.0,
+                "E3": 48.0,
+                "E4": 48.0,
+                "E5": 47.9915,
+                "E6": 48.0,
+                "E7": 48.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.679,
+                "E6": 0.0605,
+                "E7": 0.0355
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998125,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.208,
+              "individual_core_holm_probability": {
+                "E1-P": 0.584,
+                "E2": 0.396,
+                "E3": 0.4075,
+                "E4": 0.499
+              },
+              "mean_available_documents": {
+                "E1-P": 48.0,
+                "E2": 48.0,
+                "E3": 48.0,
+                "E4": 48.0,
+                "E5": 47.991,
+                "E6": 48.0,
+                "E7": 48.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.6115,
+                "E6": 0.0555,
+                "E7": 0.064
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0062359842847781455,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.0975,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998229166666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.484,
+              "individual_core_holm_probability": {
+                "E1-P": 0.654,
+                "E2": 0.602,
+                "E3": 0.601,
+                "E4": 0.9295
+              },
+              "mean_available_documents": {
+                "E1-P": 48.0,
+                "E2": 48.0,
+                "E3": 48.0,
+                "E4": 48.0,
+                "E5": 47.9915,
+                "E6": 48.0,
+                "E7": 48.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.715,
+                "E6": 0.0595,
+                "E7": 0.0295
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998125,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.1995,
+              "individual_core_holm_probability": {
+                "E1-P": 0.5825,
+                "E2": 0.392,
+                "E3": 0.399,
+                "E4": 0.455
+              },
+              "mean_available_documents": {
+                "E1-P": 48.0,
+                "E2": 48.0,
+                "E3": 48.0,
+                "E4": 48.0,
+                "E5": 47.991,
+                "E6": 48.0,
+                "E7": 48.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.6355,
+                "E6": 0.0615,
+                "E7": 0.058
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.006633014020790247,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.0062359842847781455,
+      "n": 48,
+      "worst_case_conjunction_probability": 0.085
+    },
+    {
+      "conjunction_probability": 0.133,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.133,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997946428571428,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.503,
+              "individual_core_holm_probability": {
+                "E1-P": 0.745,
+                "E2": 0.6875,
+                "E3": 0.694,
+                "E4": 0.9545
+              },
+              "mean_available_documents": {
+                "E1-P": 56.0,
+                "E2": 56.0,
+                "E3": 56.0,
+                "E4": 56.0,
+                "E5": 55.9885,
+                "E6": 56.0,
+                "E7": 56.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.7595,
+                "E6": 0.0765,
+                "E7": 0.0325
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997678571428571,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.258,
+              "individual_core_holm_probability": {
+                "E1-P": 0.655,
+                "E2": 0.4385,
+                "E3": 0.448,
+                "E4": 0.5355
+              },
+              "mean_available_documents": {
+                "E1-P": 56.0,
+                "E2": 56.0,
+                "E3": 56.0,
+                "E4": 56.0,
+                "E5": 55.987,
+                "E6": 56.0,
+                "E7": 56.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.696,
+                "E6": 0.069,
+                "E7": 0.055
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.00759312188760328,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.1695,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997946428571428,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.5805,
+              "individual_core_holm_probability": {
+                "E1-P": 0.7255,
+                "E2": 0.697,
+                "E3": 0.6935,
+                "E4": 0.945
+              },
+              "mean_available_documents": {
+                "E1-P": 56.0,
+                "E2": 56.0,
+                "E3": 56.0,
+                "E4": 56.0,
+                "E5": 55.9885,
+                "E6": 56.0,
+                "E7": 56.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.7845,
+                "E6": 0.081,
+                "E7": 0.0395
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997678571428571,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.2855,
+              "individual_core_holm_probability": {
+                "E1-P": 0.68,
+                "E2": 0.4575,
+                "E3": 0.474,
+                "E4": 0.5545
+              },
+              "mean_available_documents": {
+                "E1-P": 56.0,
+                "E2": 56.0,
+                "E3": 56.0,
+                "E4": 56.0,
+                "E5": 55.987,
+                "E6": 56.0,
+                "E7": 56.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.7115,
+                "E6": 0.067,
+                "E7": 0.061
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.008389569416841366,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.00759312188760328,
+      "n": 56,
+      "worst_case_conjunction_probability": 0.133
+    },
+    {
+      "conjunction_probability": 0.2085,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.2085,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998046875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.6035,
+              "individual_core_holm_probability": {
+                "E1-P": 0.817,
+                "E2": 0.759,
+                "E3": 0.76,
+                "E4": 0.9785
+              },
+              "mean_available_documents": {
+                "E1-P": 64.0,
+                "E2": 64.0,
+                "E3": 64.0,
+                "E4": 64.0,
+                "E5": 63.9875,
+                "E6": 64.0,
+                "E7": 64.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8105,
+                "E6": 0.074,
+                "E7": 0.034
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.3515,
+              "individual_core_holm_probability": {
+                "E1-P": 0.7225,
+                "E2": 0.5225,
+                "E3": 0.532,
+                "E4": 0.638
+              },
+              "mean_available_documents": {
+                "E1-P": 64.0,
+                "E2": 64.0,
+                "E3": 64.0,
+                "E4": 64.0,
+                "E5": 63.992,
+                "E6": 64.0,
+                "E7": 64.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.7285,
+                "E6": 0.069,
+                "E7": 0.0575
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.009083714823793183,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.229,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998046875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.666,
+              "individual_core_holm_probability": {
+                "E1-P": 0.7915,
+                "E2": 0.775,
+                "E3": 0.7685,
+                "E4": 0.9625
+              },
+              "mean_available_documents": {
+                "E1-P": 64.0,
+                "E2": 64.0,
+                "E3": 64.0,
+                "E4": 64.0,
+                "E5": 63.9875,
+                "E6": 64.0,
+                "E7": 64.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.803,
+                "E6": 0.0785,
+                "E7": 0.051
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.3475,
+              "individual_core_holm_probability": {
+                "E1-P": 0.73,
+                "E2": 0.5255,
+                "E3": 0.541,
+                "E4": 0.6385
+              },
+              "mean_available_documents": {
+                "E1-P": 64.0,
+                "E2": 64.0,
+                "E3": 64.0,
+                "E4": 64.0,
+                "E5": 63.992,
+                "E6": 64.0,
+                "E7": 64.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.7155,
+                "E6": 0.0625,
+                "E7": 0.059
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.009395717109406818,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.009083714823793183,
+      "n": 64,
+      "worst_case_conjunction_probability": 0.2085
+    },
+    {
+      "conjunction_probability": 0.2735,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.2735,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997916666666666,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.673,
+              "individual_core_holm_probability": {
+                "E1-P": 0.854,
+                "E2": 0.8045,
+                "E3": 0.804,
+                "E4": 0.978
+              },
+              "mean_available_documents": {
+                "E1-P": 72.0,
+                "E2": 72.0,
+                "E3": 72.0,
+                "E4": 72.0,
+                "E5": 71.985,
+                "E6": 72.0,
+                "E7": 72.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8465,
+                "E6": 0.081,
+                "E7": 0.0375
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997986111111111,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.4095,
+              "individual_core_holm_probability": {
+                "E1-P": 0.7775,
+                "E2": 0.573,
+                "E3": 0.5945,
+                "E4": 0.685
+              },
+              "mean_available_documents": {
+                "E1-P": 72.0,
+                "E2": 72.0,
+                "E3": 72.0,
+                "E4": 72.0,
+                "E5": 71.9855,
+                "E6": 72.0,
+                "E7": 72.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.783,
+                "E6": 0.07,
+                "E7": 0.0615
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.00996739058129057,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.29,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997916666666666,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.7095,
+              "individual_core_holm_probability": {
+                "E1-P": 0.8195,
+                "E2": 0.7845,
+                "E3": 0.782,
+                "E4": 0.9715
+              },
+              "mean_available_documents": {
+                "E1-P": 72.0,
+                "E2": 72.0,
+                "E3": 72.0,
+                "E4": 72.0,
+                "E5": 71.985,
+                "E6": 72.0,
+                "E7": 72.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.854,
+                "E6": 0.079,
+                "E7": 0.038
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997986111111111,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.4145,
+              "individual_core_holm_probability": {
+                "E1-P": 0.781,
+                "E2": 0.5745,
+                "E3": 0.5835,
+                "E4": 0.704
+              },
+              "mean_available_documents": {
+                "E1-P": 72.0,
+                "E2": 72.0,
+                "E3": 72.0,
+                "E4": 72.0,
+                "E5": 71.9855,
+                "E6": 72.0,
+                "E7": 72.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.775,
+                "E6": 0.087,
+                "E7": 0.065
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.010146427942877236,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.00996739058129057,
+      "n": 72,
+      "worst_case_conjunction_probability": 0.2735
+    },
+    {
+      "conjunction_probability": 0.4,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.4,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99971875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.752,
+              "individual_core_holm_probability": {
+                "E1-P": 0.897,
+                "E2": 0.861,
+                "E3": 0.851,
+                "E4": 0.998
+              },
+              "mean_available_documents": {
+                "E1-P": 80.0,
+                "E2": 80.0,
+                "E3": 80.0,
+                "E4": 80.0,
+                "E5": 79.9775,
+                "E6": 80.0,
+                "E7": 80.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.883,
+                "E6": 0.079,
+                "E7": 0.0405
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.99979375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.5245,
+              "individual_core_holm_probability": {
+                "E1-P": 0.8475,
+                "E2": 0.665,
+                "E3": 0.6865,
+                "E4": 0.768
+              },
+              "mean_available_documents": {
+                "E1-P": 80.0,
+                "E2": 80.0,
+                "E3": 80.0,
+                "E4": 80.0,
+                "E5": 79.9835,
+                "E6": 80.0,
+                "E7": 80.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8425,
+                "E6": 0.096,
+                "E7": 0.0625
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.010954451150103323,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.402,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99971875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.7595,
+              "individual_core_holm_probability": {
+                "E1-P": 0.88,
+                "E2": 0.8405,
+                "E3": 0.8465,
+                "E4": 0.9955
+              },
+              "mean_available_documents": {
+                "E1-P": 80.0,
+                "E2": 80.0,
+                "E3": 80.0,
+                "E4": 80.0,
+                "E5": 79.9775,
+                "E6": 80.0,
+                "E7": 80.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8845,
+                "E6": 0.0805,
+                "E7": 0.0385
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.99979375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.531,
+              "individual_core_holm_probability": {
+                "E1-P": 0.851,
+                "E2": 0.6595,
+                "E3": 0.6875,
+                "E4": 0.7695
+              },
+              "mean_available_documents": {
+                "E1-P": 80.0,
+                "E2": 80.0,
+                "E3": 80.0,
+                "E4": 80.0,
+                "E5": 79.9835,
+                "E6": 80.0,
+                "E7": 80.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8225,
+                "E6": 0.0785,
+                "E7": 0.055
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.010963484847437881,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.010954451150103323,
+      "n": 80,
+      "worst_case_conjunction_probability": 0.4
+    },
+    {
+      "conjunction_probability": 0.4425,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.4425,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998352272727272,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.805,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9295,
+                "E2": 0.8825,
+                "E3": 0.8865,
+                "E4": 0.9875
+              },
+              "mean_available_documents": {
+                "E1-P": 88.0,
+                "E2": 88.0,
+                "E3": 88.0,
+                "E4": 88.0,
+                "E5": 87.9855,
+                "E6": 88.0,
+                "E7": 88.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8965,
+                "E6": 0.0915,
+                "E7": 0.048
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997840909090909,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.5565,
+              "individual_core_holm_probability": {
+                "E1-P": 0.87,
+                "E2": 0.6995,
+                "E3": 0.7175,
+                "E4": 0.7975
+              },
+              "mean_available_documents": {
+                "E1-P": 88.0,
+                "E2": 88.0,
+                "E3": 88.0,
+                "E4": 88.0,
+                "E5": 87.981,
+                "E6": 88.0,
+                "E7": 88.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.839,
+                "E6": 0.078,
+                "E7": 0.0705
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.01110616382915361,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.471,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998352272727272,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.8265,
+              "individual_core_holm_probability": {
+                "E1-P": 0.915,
+                "E2": 0.8885,
+                "E3": 0.8915,
+                "E4": 0.989
+              },
+              "mean_available_documents": {
+                "E1-P": 88.0,
+                "E2": 88.0,
+                "E3": 88.0,
+                "E4": 88.0,
+                "E5": 87.9855,
+                "E6": 88.0,
+                "E7": 88.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.895,
+                "E6": 0.0865,
+                "E7": 0.047
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997840909090909,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.5665,
+              "individual_core_holm_probability": {
+                "E1-P": 0.856,
+                "E2": 0.692,
+                "E3": 0.7095,
+                "E4": 0.801
+              },
+              "mean_available_documents": {
+                "E1-P": 88.0,
+                "E2": 88.0,
+                "E3": 88.0,
+                "E4": 88.0,
+                "E5": 87.981,
+                "E6": 88.0,
+                "E7": 88.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.842,
+                "E6": 0.0845,
+                "E7": 0.057
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.011161518713866855,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.01110616382915361,
+      "n": 88,
+      "worst_case_conjunction_probability": 0.4425
+    },
+    {
+      "conjunction_probability": 0.532,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.532,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999765625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.851,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9485,
+                "E2": 0.9135,
+                "E3": 0.913,
+                "E4": 0.99
+              },
+              "mean_available_documents": {
+                "E1-P": 96.0,
+                "E2": 96.0,
+                "E3": 96.0,
+                "E4": 96.0,
+                "E5": 95.9775,
+                "E6": 96.0,
+                "E7": 96.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9165,
+                "E6": 0.086,
+                "E7": 0.0355
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999796875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.6295,
+              "individual_core_holm_probability": {
+                "E1-P": 0.906,
+                "E2": 0.7435,
+                "E3": 0.762,
+                "E4": 0.8455
+              },
+              "mean_available_documents": {
+                "E1-P": 96.0,
+                "E2": 96.0,
+                "E3": 96.0,
+                "E4": 96.0,
+                "E5": 95.9805,
+                "E6": 96.0,
+                "E7": 96.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.866,
+                "E6": 0.083,
+                "E7": 0.0585
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.011157419056394717,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.547,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999765625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.8635,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9315,
+                "E2": 0.9185,
+                "E3": 0.9155,
+                "E4": 0.987
+              },
+              "mean_available_documents": {
+                "E1-P": 96.0,
+                "E2": 96.0,
+                "E3": 96.0,
+                "E4": 96.0,
+                "E5": 95.9775,
+                "E6": 96.0,
+                "E7": 96.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9225,
+                "E6": 0.079,
+                "E7": 0.0435
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999796875,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.632,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9045,
+                "E2": 0.7515,
+                "E3": 0.7705,
+                "E4": 0.848
+              },
+              "mean_available_documents": {
+                "E1-P": 96.0,
+                "E2": 96.0,
+                "E3": 96.0,
+                "E4": 96.0,
+                "E5": 95.9805,
+                "E6": 96.0,
+                "E7": 96.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.883,
+                "E6": 0.085,
+                "E7": 0.065
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.011130835548151809,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.011157419056394717,
+      "n": 96,
+      "worst_case_conjunction_probability": 0.532
+    },
+    {
+      "conjunction_probability": 0.6915,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.6915,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99984375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9225,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9725,
+                "E2": 0.9615,
+                "E3": 0.9585,
+                "E4": 0.998
+              },
+              "mean_available_documents": {
+                "E1-P": 112.0,
+                "E2": 112.0,
+                "E3": 112.0,
+                "E4": 112.0,
+                "E5": 111.9825,
+                "E6": 112.0,
+                "E7": 112.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.946,
+                "E6": 0.0945,
+                "E7": 0.0385
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997589285714286,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.751,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9575,
+                "E2": 0.829,
+                "E3": 0.84,
+                "E4": 0.906
+              },
+              "mean_available_documents": {
+                "E1-P": 112.0,
+                "E2": 112.0,
+                "E3": 112.0,
+                "E4": 112.0,
+                "E5": 111.973,
+                "E6": 112.0,
+                "E7": 112.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9175,
+                "E6": 0.1015,
+                "E7": 0.07
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.010327820438020793,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.692,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.99984375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.92,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9615,
+                "E2": 0.951,
+                "E3": 0.951,
+                "E4": 0.9955
+              },
+              "mean_available_documents": {
+                "E1-P": 112.0,
+                "E2": 112.0,
+                "E3": 112.0,
+                "E4": 112.0,
+                "E5": 111.9825,
+                "E6": 112.0,
+                "E7": 112.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.956,
+                "E6": 0.099,
+                "E7": 0.033
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997589285714286,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.7555,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9585,
+                "E2": 0.834,
+                "E3": 0.8415,
+                "E4": 0.919
+              },
+              "mean_available_documents": {
+                "E1-P": 112.0,
+                "E2": 112.0,
+                "E3": 112.0,
+                "E4": 112.0,
+                "E5": 111.973,
+                "E6": 112.0,
+                "E7": 112.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.8995,
+                "E6": 0.0965,
+                "E7": 0.0805
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.010323177805307822,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.010327820438020793,
+      "n": 112,
+      "worst_case_conjunction_probability": 0.6915
+    },
+    {
+      "conjunction_probability": 0.7755,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.7755,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999859375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9555,
+              "individual_core_holm_probability": {
+                "E1-P": 0.978,
+                "E2": 0.9755,
+                "E3": 0.975,
+                "E4": 0.9965
+              },
+              "mean_available_documents": {
+                "E1-P": 128.0,
+                "E2": 128.0,
+                "E3": 128.0,
+                "E4": 128.0,
+                "E5": 127.982,
+                "E6": 128.0,
+                "E7": 128.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9665,
+                "E6": 0.1165,
+                "E7": 0.0405
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.99978515625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.813,
+              "individual_core_holm_probability": {
+                "E1-P": 0.975,
+                "E2": 0.8695,
+                "E3": 0.8825,
+                "E4": 0.942
+              },
+              "mean_available_documents": {
+                "E1-P": 128.0,
+                "E2": 128.0,
+                "E3": 128.0,
+                "E4": 128.0,
+                "E5": 127.9725,
+                "E6": 128.0,
+                "E7": 128.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9435,
+                "E6": 0.0915,
+                "E7": 0.0815
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.00933005225065755,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.787,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999859375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.951,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9825,
+                "E2": 0.9735,
+                "E3": 0.977,
+                "E4": 0.996
+              },
+              "mean_available_documents": {
+                "E1-P": 128.0,
+                "E2": 128.0,
+                "E3": 128.0,
+                "E4": 128.0,
+                "E5": 127.982,
+                "E6": 128.0,
+                "E7": 128.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.971,
+                "E6": 0.0955,
+                "E7": 0.038
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.99978515625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.827,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9755,
+                "E2": 0.882,
+                "E3": 0.89,
+                "E4": 0.9465
+              },
+              "mean_available_documents": {
+                "E1-P": 128.0,
+                "E2": 128.0,
+                "E3": 128.0,
+                "E4": 128.0,
+                "E5": 127.9725,
+                "E6": 128.0,
+                "E7": 128.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9325,
+                "E6": 0.092,
+                "E7": 0.071
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.00915508055671822,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.00933005225065755,
+      "n": 128,
+      "worst_case_conjunction_probability": 0.7755
+    },
+    {
+      "conjunction_probability": 0.8655,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.8655,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998229166666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.98,
+              "individual_core_holm_probability": {
+                "E1-P": 0.995,
+                "E2": 0.985,
+                "E3": 0.9885,
+                "E4": 0.999
+              },
+              "mean_available_documents": {
+                "E1-P": 144.0,
+                "E2": 144.0,
+                "E3": 144.0,
+                "E4": 144.0,
+                "E5": 143.9745,
+                "E6": 144.0,
+                "E7": 144.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.979,
+                "E6": 0.1005,
+                "E7": 0.049
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997777777777778,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.882,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9865,
+                "E2": 0.924,
+                "E3": 0.925,
+                "E4": 0.965
+              },
+              "mean_available_documents": {
+                "E1-P": 144.0,
+                "E2": 144.0,
+                "E3": 144.0,
+                "E4": 144.0,
+                "E5": 143.968,
+                "E6": 144.0,
+                "E7": 144.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9565,
+                "E6": 0.107,
+                "E7": 0.081
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0076292119514403305,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.8705,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998229166666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.98,
+              "individual_core_holm_probability": {
+                "E1-P": 0.997,
+                "E2": 0.9875,
+                "E3": 0.989,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 144.0,
+                "E2": 144.0,
+                "E3": 144.0,
+                "E4": 144.0,
+                "E5": 143.9745,
+                "E6": 144.0,
+                "E7": 144.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9855,
+                "E6": 0.0955,
+                "E7": 0.036
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997777777777778,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.8875,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9885,
+                "E2": 0.924,
+                "E3": 0.934,
+                "E4": 0.969
+              },
+              "mean_available_documents": {
+                "E1-P": 144.0,
+                "E2": 144.0,
+                "E3": 144.0,
+                "E4": 144.0,
+                "E5": 143.968,
+                "E6": 144.0,
+                "E7": 144.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9655,
+                "E6": 0.1135,
+                "E7": 0.0805
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.007507654427316162,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.0076292119514403305,
+      "n": 144,
+      "worst_case_conjunction_probability": 0.8655
+    },
+    {
+      "conjunction_probability": 0.907,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.907,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999778125,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.986,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9925,
+                "E2": 0.9945,
+                "E3": 0.9925,
+                "E4": 0.999
+              },
+              "mean_available_documents": {
+                "E1-P": 160.0,
+                "E2": 160.0,
+                "E3": 160.0,
+                "E4": 160.0,
+                "E5": 159.9645,
+                "E6": 160.0,
+                "E7": 160.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9895,
+                "E6": 0.1135,
+                "E7": 0.0515
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999815625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.92,
+              "individual_core_holm_probability": {
+                "E1-P": 0.995,
+                "E2": 0.9455,
+                "E3": 0.956,
+                "E4": 0.9835
+              },
+              "mean_available_documents": {
+                "E1-P": 160.0,
+                "E2": 160.0,
+                "E3": 160.0,
+                "E4": 160.0,
+                "E5": 159.9705,
+                "E6": 160.0,
+                "E7": 160.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9735,
+                "E6": 0.114,
+                "E7": 0.0935
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.006494266702253611,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.9145,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.999778125,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9865,
+              "individual_core_holm_probability": {
+                "E1-P": 0.994,
+                "E2": 0.994,
+                "E3": 0.9965,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 160.0,
+                "E2": 160.0,
+                "E3": 160.0,
+                "E4": 160.0,
+                "E5": 159.9645,
+                "E6": 160.0,
+                "E7": 160.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.99,
+                "E6": 0.0995,
+                "E7": 0.0475
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.999815625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9265,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9945,
+                "E2": 0.9455,
+                "E3": 0.957,
+                "E4": 0.986
+              },
+              "mean_available_documents": {
+                "E1-P": 160.0,
+                "E2": 160.0,
+                "E3": 160.0,
+                "E4": 160.0,
+                "E5": 159.9705,
+                "E6": 160.0,
+                "E7": 160.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9715,
+                "E6": 0.1165,
+                "E7": 0.0845
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.006252589463574273,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.006494266702253611,
+      "n": 160,
+      "worst_case_conjunction_probability": 0.907
+    },
+    {
+      "conjunction_probability": 0.937,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.937,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998125,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9925,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9975,
+                "E2": 0.997,
+                "E3": 0.997,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 176.0,
+                "E2": 176.0,
+                "E3": 176.0,
+                "E4": 176.0,
+                "E5": 175.967,
+                "E6": 176.0,
+                "E7": 176.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.989,
+                "E6": 0.112,
+                "E7": 0.0485
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998153409090909,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.943,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9945,
+                "E2": 0.963,
+                "E3": 0.9675,
+                "E4": 0.989
+              },
+              "mean_available_documents": {
+                "E1-P": 176.0,
+                "E2": 176.0,
+                "E3": 176.0,
+                "E4": 176.0,
+                "E5": 175.9675,
+                "E6": 176.0,
+                "E7": 176.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9815,
+                "E6": 0.1165,
+                "E7": 0.084
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.00543281694887652,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.94,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998125,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.993,
+              "individual_core_holm_probability": {
+                "E1-P": 0.997,
+                "E2": 0.998,
+                "E3": 0.997,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 176.0,
+                "E2": 176.0,
+                "E3": 176.0,
+                "E4": 176.0,
+                "E5": 175.967,
+                "E6": 176.0,
+                "E7": 176.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.995,
+                "E6": 0.1265,
+                "E7": 0.0455
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998153409090909,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.946,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9955,
+                "E2": 0.9625,
+                "E3": 0.9695,
+                "E4": 0.987
+              },
+              "mean_available_documents": {
+                "E1-P": 176.0,
+                "E2": 176.0,
+                "E3": 176.0,
+                "E4": 176.0,
+                "E5": 175.9675,
+                "E6": 176.0,
+                "E7": 176.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.982,
+                "E6": 0.1065,
+                "E7": 0.0825
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.005310367218940704,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.00543281694887652,
+      "n": 176,
+      "worst_case_conjunction_probability": 0.937
+    },
+    {
+      "conjunction_probability": 0.961,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.961,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998072916666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9955,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9995,
+                "E2": 0.997,
+                "E3": 0.9965,
+                "E4": 0.9995
+              },
+              "mean_available_documents": {
+                "E1-P": 192.0,
+                "E2": 192.0,
+                "E3": 192.0,
+                "E4": 192.0,
+                "E5": 191.963,
+                "E6": 192.0,
+                "E7": 192.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.994,
+                "E6": 0.1255,
+                "E7": 0.0475
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997994791666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9655,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9985,
+                "E2": 0.9745,
+                "E3": 0.9825,
+                "E4": 0.995
+              },
+              "mean_available_documents": {
+                "E1-P": 192.0,
+                "E2": 192.0,
+                "E3": 192.0,
+                "E4": 192.0,
+                "E5": 191.9615,
+                "E6": 192.0,
+                "E7": 192.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9885,
+                "E6": 0.1305,
+                "E7": 0.092
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.004328914413568374,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.9645,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998072916666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.996,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.9975,
+                "E3": 0.9965,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 192.0,
+                "E2": 192.0,
+                "E3": 192.0,
+                "E4": 192.0,
+                "E5": 191.963,
+                "E6": 192.0,
+                "E7": 192.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9955,
+                "E6": 0.12,
+                "E7": 0.036
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997994791666667,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9685,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9985,
+                "E2": 0.9785,
+                "E3": 0.9785,
+                "E4": 0.994
+              },
+              "mean_available_documents": {
+                "E1-P": 192.0,
+                "E2": 192.0,
+                "E3": 192.0,
+                "E4": 192.0,
+                "E5": 191.9615,
+                "E6": 192.0,
+                "E7": 192.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.987,
+                "E6": 0.1255,
+                "E7": 0.087
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0041376170678302255,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.004328914413568374,
+      "n": 192,
+      "worst_case_conjunction_probability": 0.961
+    },
+    {
+      "conjunction_probability": 0.9735,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.9735,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998100961538462,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.997,
+              "individual_core_holm_probability": {
+                "E1-P": 0.999,
+                "E2": 0.9995,
+                "E3": 0.9985,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 208.0,
+                "E2": 208.0,
+                "E3": 208.0,
+                "E4": 208.0,
+                "E5": 207.9605,
+                "E6": 208.0,
+                "E7": 208.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.999,
+                "E6": 0.1255,
+                "E7": 0.0485
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998028846153846,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.976,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9995,
+                "E2": 0.9845,
+                "E3": 0.984,
+                "E4": 0.9965
+              },
+              "mean_available_documents": {
+                "E1-P": 208.0,
+                "E2": 208.0,
+                "E3": 208.0,
+                "E4": 208.0,
+                "E5": 207.959,
+                "E6": 208.0,
+                "E7": 208.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9925,
+                "E6": 0.133,
+                "E7": 0.086
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.00359150038284837,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.98,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998100961538462,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.995,
+              "individual_core_holm_probability": {
+                "E1-P": 0.999,
+                "E2": 0.998,
+                "E3": 0.9975,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 208.0,
+                "E2": 208.0,
+                "E3": 208.0,
+                "E4": 208.0,
+                "E5": 207.9605,
+                "E6": 208.0,
+                "E7": 208.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9955,
+                "E6": 0.125,
+                "E7": 0.0385
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9998028846153846,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.985,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9995,
+                "E2": 0.99,
+                "E3": 0.9915,
+                "E4": 0.9985
+              },
+              "mean_available_documents": {
+                "E1-P": 208.0,
+                "E2": 208.0,
+                "E3": 208.0,
+                "E4": 208.0,
+                "E5": 207.959,
+                "E6": 208.0,
+                "E7": 208.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.989,
+                "E6": 0.1115,
+                "E7": 0.095
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.003130495168499707,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.00359150038284837,
+      "n": 208,
+      "worst_case_conjunction_probability": 0.9735
+    },
+    {
+      "conjunction_probability": 0.985,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.985,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998013392857142,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9985,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9995,
+                "E2": 0.999,
+                "E3": 0.9995,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 224.0,
+                "E2": 224.0,
+                "E3": 224.0,
+                "E4": 224.0,
+                "E5": 223.9555,
+                "E6": 224.0,
+                "E7": 224.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9975,
+                "E6": 0.1425,
+                "E7": 0.039
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997901785714286,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9865,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9995,
+                "E2": 0.99,
+                "E3": 0.9915,
+                "E4": 0.998
+              },
+              "mean_available_documents": {
+                "E1-P": 224.0,
+                "E2": 224.0,
+                "E3": 224.0,
+                "E4": 224.0,
+                "E5": 223.953,
+                "E6": 224.0,
+                "E7": 224.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.995,
+                "E6": 0.156,
+                "E7": 0.0925
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.002717995584985378,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.9885,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9998013392857142,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9995,
+              "individual_core_holm_probability": {
+                "E1-P": 0.9995,
+                "E2": 1.0,
+                "E3": 1.0,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 224.0,
+                "E2": 224.0,
+                "E3": 224.0,
+                "E4": 224.0,
+                "E5": 223.9555,
+                "E6": 224.0,
+                "E7": 224.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.999,
+                "E6": 0.1155,
+                "E7": 0.0495
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997901785714286,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.989,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.9915,
+                "E3": 0.9955,
+                "E4": 0.9985
+              },
+              "mean_available_documents": {
+                "E1-P": 224.0,
+                "E2": 224.0,
+                "E3": 224.0,
+                "E4": 224.0,
+                "E5": 223.953,
+                "E6": 224.0,
+                "E7": 224.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.997,
+                "E6": 0.1325,
+                "E7": 0.0965
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0023840878758971907,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.002717995584985378,
+      "n": 224,
+      "worst_case_conjunction_probability": 0.985
+    },
+    {
+      "conjunction_probability": 0.988,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.988,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997916666666666,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.999,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.999,
+                "E3": 1.0,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 240.0,
+                "E2": 240.0,
+                "E3": 240.0,
+                "E4": 240.0,
+                "E5": 239.95,
+                "E6": 240.0,
+                "E7": 240.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9985,
+                "E6": 0.1245,
+                "E7": 0.0405
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.99979375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9885,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.991,
+                "E3": 0.9955,
+                "E4": 0.9985
+              },
+              "mean_available_documents": {
+                "E1-P": 240.0,
+                "E2": 240.0,
+                "E3": 240.0,
+                "E4": 240.0,
+                "E5": 239.9505,
+                "E6": 240.0,
+                "E7": 240.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9975,
+                "E6": 0.128,
+                "E7": 0.093
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0024347484469653133,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.99,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997916666666666,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9985,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.999,
+                "E3": 0.999,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 240.0,
+                "E2": 240.0,
+                "E3": 240.0,
+                "E4": 240.0,
+                "E5": 239.95,
+                "E6": 240.0,
+                "E7": 240.0
+              },
+              "secondary_individual_probability": {
+                "E5": 1.0,
+                "E6": 0.141,
+                "E7": 0.047
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.99979375,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9915,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.995,
+                "E3": 0.995,
+                "E4": 0.9995
+              },
+              "mean_available_documents": {
+                "E1-P": 240.0,
+                "E2": 240.0,
+                "E3": 240.0,
+                "E4": 240.0,
+                "E5": 239.9505,
+                "E6": 240.0,
+                "E7": 240.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9935,
+                "E6": 0.139,
+                "E7": 0.084
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0022248595461287,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.0024347484469653133,
+      "n": 240,
+      "worst_case_conjunction_probability": 0.988
+    },
+    {
+      "conjunction_probability": 0.992,
+      "direction_results": [
+        {
+          "conjunction_probability": 0.992,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997890625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 1.0,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 1.0,
+                "E3": 1.0,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 256.0,
+                "E2": 256.0,
+                "E3": 256.0,
+                "E4": 256.0,
+                "E5": 255.946,
+                "E6": 256.0,
+                "E7": 256.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9995,
+                "E6": 0.137,
+                "E7": 0.0465
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997890625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.992,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.9935,
+                "E3": 0.9955,
+                "E4": 0.9995
+              },
+              "mean_available_documents": {
+                "E1-P": 256.0,
+                "E2": 256.0,
+                "E3": 256.0,
+                "E4": 256.0,
+                "E5": 255.946,
+                "E6": 256.0,
+                "E7": 256.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.997,
+                "E6": 0.1425,
+                "E7": 0.1
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.001991983935678198,
+          "rank": "lower_power"
+        },
+        {
+          "conjunction_probability": 0.9955,
+          "models": {
+            "dream": {
+              "e5_adopted_document_rate_mean": 0.9997890625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.9995,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.9995,
+                "E3": 1.0,
+                "E4": 1.0
+              },
+              "mean_available_documents": {
+                "E1-P": 256.0,
+                "E2": 256.0,
+                "E3": 256.0,
+                "E4": 256.0,
+                "E5": 255.946,
+                "E6": 256.0,
+                "E7": 256.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9995,
+                "E6": 0.151,
+                "E7": 0.0445
+              }
+            },
+            "llada": {
+              "e5_adopted_document_rate_mean": 0.9997890625,
+              "e5_usable_replication_probability": 1.0,
+              "g0_core_probability": 0.996,
+              "individual_core_holm_probability": {
+                "E1-P": 1.0,
+                "E2": 0.9975,
+                "E3": 0.9985,
+                "E4": 0.9995
+              },
+              "mean_available_documents": {
+                "E1-P": 256.0,
+                "E2": 256.0,
+                "E3": 256.0,
+                "E4": 256.0,
+                "E5": 255.946,
+                "E6": 256.0,
+                "E7": 256.0
+              },
+              "secondary_individual_probability": {
+                "E5": 0.9965,
+                "E6": 0.1335,
+                "E7": 0.111
+              }
+            }
+          },
+          "monte_carlo_standard_error": 0.0014966211945579198,
+          "rank": "higher_power"
+        }
+      ],
+      "monte_carlo_standard_error": 0.001991983935678198,
+      "n": 256,
+      "worst_case_conjunction_probability": 0.992
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+A1R C-match variance bridge (display rounded; JSON retains full precision)
+bridge_ok=False  branch=out_of_band_margins_reanchored_and_n_eval_resimulated  eval_authorized=True
+
+model  est  SD_bridge   SD_pilot    ratio       band   final boundary
+-----  ---  ----------  ----------  ----------  -----  --------------
+llada  E2   0.184636    0.239275    0.77165     OUT    0.027695465 (A1R bridge)
+llada  E3   0.0283965   0.0424641   0.668719    OUT    0.0042594789 (A1R bridge)
+llada  E4   0.339588    0.228388    1.48689     OUT    -0.10187634 (A1R bridge)
+dream  E2   0.122614    1.15178     0.106456    OUT    0.018392133 (A1R bridge)
+dream  E3   0.016911    0.191521    0.0882985   OUT    0.002536646 (A1R bridge)
+dream  E4   0.25084     0.0273261   9.17952     OUT    -0.0752521 (A1R bridge)
+
+n_eval=180  minimum_candidate_n=144 status=selected
+Secondary thresholds: E5 > 0.30; E6 upper CI < -0.01 nat/token; E7 > 0.01 nat (secondary only).

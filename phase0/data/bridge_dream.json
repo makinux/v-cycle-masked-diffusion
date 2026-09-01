@@ -1,0 +1,175 @@
+{
+  "CONVENTIONS": {
+    "aggregation_unit": "document; positions across sampled states -> document median",
+    "condition": "phase0-prereg-B primary pool and sparse representatives, their frozen C-match rho=1/8 parameters, all layers/query heads, G-a, S-gen high band",
+    "direction_blinding": "serialize only arm-reversal-invariant SD, SD interval, absolute arm correlation, and missingness; never serialize signed locations or document values",
+    "document_selection": "lexicographically sort the 32 frozen tuning document IDs and take the first requested documents (12 by default)",
+    "estimands": {
+      "E2": "sparse KL error minus pool KL error",
+      "E3": "sparse H-floor NKL error minus pool H-floor NKL error",
+      "E4": "pool top-K Jaccard minus sparse top-K Jaccard"
+    },
+    "sequence_length": "L=2048 is the confirmatory bridge cell for both models; LLaDA L=4096 is exploratory only",
+    "split": "tuning only; eval and holdout H are neither loaded nor inspected",
+    "teacher": "NoOpAttentionHook-equipped materialized manual-SDPA forward",
+    "tuning_overlap": "all 32 tuning documents were used by W3, so a disjoint bridge sample is impossible; overlap is allowed because the bridge estimates variance, not a location effect"
+  },
+  "arguments": {
+    "T_ref": 128,
+    "docs": 12,
+    "gen_length": 256,
+    "model": "dream",
+    "rho": 0.125,
+    "seq_len": 2048,
+    "states_per_doc": 4
+  },
+  "created_at_utc": "2026-08-26T01:36:00.354643+00:00",
+  "eval_accessed": false,
+  "execution": {
+    "bootstrap_resamples": 2000,
+    "bootstrap_seed": 6103571,
+    "device": "cuda:0",
+    "elapsed_seconds": 3374.6811660419917,
+    "model_shape": {
+      "head_dim": 128,
+      "kv_heads": 4,
+      "layers": 28,
+      "length": 2048,
+      "query_heads": 28
+    },
+    "python": "3.12.3",
+    "torch": "2.10.0+rocm7.13.0a20260513",
+    "trajectory_seed_base": 6103541
+  },
+  "holdout_accessed": false,
+  "input": {
+    "document_ids": [
+      "fineweb_edu:sample-10BT:train:1173",
+      "fineweb_edu:sample-10BT:train:1309",
+      "fineweb_edu:sample-10BT:train:1592",
+      "fineweb_edu:sample-10BT:train:1682",
+      "fineweb_edu:sample-10BT:train:1703",
+      "fineweb_edu:sample-10BT:train:2477",
+      "fineweb_edu:sample-10BT:train:2656",
+      "fineweb_edu:sample-10BT:train:2661",
+      "fineweb_edu:sample-10BT:train:2832",
+      "fineweb_edu:sample-10BT:train:301",
+      "fineweb_edu:sample-10BT:train:3106",
+      "fineweb_edu:sample-10BT:train:347"
+    ],
+    "manifest": "phase0/data/manifest_L2048.json",
+    "manifest_sha256": "3f3c179c231a41666c957b6c51c1ec7e385e8f2e4894ebcbfb206b78f199d5bd",
+    "manifest_split": "tuning",
+    "paths": [
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_1173.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_1309.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_1592.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_1682.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_1703.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_2477.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_2656.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_2661.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_2832.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_301.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_3106.txt",
+      "phase0/data/corpus/fineweb_edu_sample-10BT_train_347.txt"
+    ],
+    "selection_rule": "sorted(tuning_document_ids)[:docs]"
+  },
+  "missingness": {
+    "documents_failed": 0,
+    "documents_paired_successful": 12,
+    "documents_requested": 12,
+    "failure_rate": 0.0,
+    "failures": []
+  },
+  "model": "dream",
+  "protocol": "phase0-prereg-A1R C-match variance bridge",
+  "publication_blinding": {
+    "arm_reversal_invariant": true,
+    "released_statistics": [
+      "document SD (ddof=1)",
+      "two-sided 95% percentile document-bootstrap SD interval",
+      "absolute within-estimand arm correlation",
+      "missing rate"
+    ],
+    "signed_correlations_published": false,
+    "signed_document_values_published": false,
+    "signed_locations_published": false
+  },
+  "representatives": {
+    "frozen_primary": {
+      "pool": {
+        "R": null,
+        "configuration_id": "hybrid_pool__rho_0p125__R_na",
+        "member": "hybrid_pool",
+        "parameters": {
+          "g": 16,
+          "w": 128
+        }
+      },
+      "sparse": {
+        "R": 16,
+        "configuration_id": "hybrid_topk__rho_0p125__R_16",
+        "member": "hybrid_topk",
+        "parameters": {
+          "k": 58,
+          "w": 128
+        }
+      }
+    },
+    "manifest": {
+      "path": "phase0/data/representatives.json",
+      "sha256": "c1e721a1918c81b98dd3f1a6e0d90c07660985450b14aec88141d92118bfb5bc"
+    }
+  },
+  "schema_version": 1,
+  "split": "tuning",
+  "statistics": {
+    "E2": {
+      "absolute_arm_correlation": 0.4627778271567299,
+      "documents_missing": 0,
+      "documents_valid": 12,
+      "missing_rate": 0.0,
+      "sd_bootstrap_95": {
+        "lower_95": 0.06746872915187237,
+        "upper_95": 0.1608827269972005,
+        "valid_resamples": 2000
+      },
+      "sd_bridge": 0.12261421968089403,
+      "sd_ddof": 1
+    },
+    "E3": {
+      "absolute_arm_correlation": 0.3417853297966794,
+      "documents_missing": 0,
+      "documents_valid": 12,
+      "missing_rate": 0.0,
+      "sd_bootstrap_95": {
+        "lower_95": 0.009919652912502687,
+        "upper_95": 0.02205004521802688,
+        "valid_resamples": 2000
+      },
+      "sd_bridge": 0.016910973643669457,
+      "sd_ddof": 1
+    },
+    "E4": {
+      "absolute_arm_correlation": 0.6093490093005751,
+      "documents_missing": 0,
+      "documents_valid": 12,
+      "missing_rate": 0.0,
+      "sd_bootstrap_95": {
+        "lower_95": 0.14793755907070824,
+        "upper_95": 0.30255644290438777,
+        "valid_resamples": 2000
+      },
+      "sd_bridge": 0.25084033487884483,
+      "sd_ddof": 1
+    }
+  },
+  "workload": {
+    "minimum_representative_metric_forwards": 96,
+    "note": "stateful representatives may add refresh-priming forwards",
+    "official_state_generation_forwards": 1536,
+    "teacher_cache_forwards": 48
+  }
+}
