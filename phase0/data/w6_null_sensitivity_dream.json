@@ -1,0 +1,4434 @@
+{
+  "CONVENTIONS": {
+    "cache_loading": "LazyTrajectoryCache; at most one trajectory payload resident",
+    "decision_scope": "exploratory only; D2 is frozen",
+    "dense_null_accounting": "uniform_null, mean_pattern_null, and position_shuffle_null have no free parameter; I-match solving is not applicable",
+    "metric": "teacher-relative position-pair KL -> within-document median; F is computed per document then across-document median",
+    "position_shuffle_seed": "one seed from the frozen random_sparse_null schedule (seed_index=0)",
+    "random_sparse": "per-document mean KL across the five frozen W4 seed cells"
+  },
+  "arguments": {
+    "cache_docs": 180,
+    "documents": 24,
+    "model": "dream",
+    "position_shuffle_seed_index": 0,
+    "seq_len": 2048,
+    "states_per_doc": 4
+  },
+  "conditions": {
+    "mean_pattern": {
+      "approximator": "mean_pattern_null",
+      "documents": [
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1543",
+          "elapsed_seconds": 13.552421552943997,
+          "entropy_normalized_kl_median": 0.8148912191390991,
+          "forward_count": 4,
+          "forward_seconds": 13.364862714079209,
+          "position_count": 874,
+          "position_pair_kl_median": 5.477028846740723,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8148912191390991,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 5.500929832458496,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.008810572326183319,
+              "entropy_normalized_kl_median": 0.7795563340187073,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 5.281024932861328,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8014271855354309,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 5.430893898010254,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.9666668772697449,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 6.4234724044799805,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 0
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2450",
+          "elapsed_seconds": 13.482280911994167,
+          "entropy_normalized_kl_median": 0.5754466652870178,
+          "forward_count": 4,
+          "forward_seconds": 13.293363441945985,
+          "position_count": 874,
+          "position_pair_kl_median": 3.765739917755127,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5401446223258972,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.645991563796997,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6085821390151978,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.8706464767456055,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.009478673338890076,
+              "entropy_normalized_kl_median": 0.6068072319030762,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.7923905849456787,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.041450776159763336,
+              "entropy_normalized_kl_median": 0.6580378413200378,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.021358489990234,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 1
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1972",
+          "elapsed_seconds": 13.489578695967793,
+          "entropy_normalized_kl_median": 0.7644481062889099,
+          "forward_count": 4,
+          "forward_seconds": 13.29702470509801,
+          "position_count": 874,
+          "position_pair_kl_median": 5.088751792907715,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7872870564460754,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 5.2381439208984375,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.022026430815458298,
+              "entropy_normalized_kl_median": 0.7149100303649902,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.897254467010498,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.09478673338890076,
+              "entropy_normalized_kl_median": 0.7603285908699036,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.8094329833984375,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.17616580426692963,
+              "entropy_normalized_kl_median": 0.6777023077011108,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.9954111576080322,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 2
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:63",
+          "elapsed_seconds": 13.480744570028037,
+          "entropy_normalized_kl_median": 0.509413480758667,
+          "forward_count": 4,
+          "forward_seconds": 13.290384970023297,
+          "position_count": 874,
+          "position_pair_kl_median": 3.3809871673583984,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.5018390417098999,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.3641836643218994,
+              "position_count": 243,
+              "topk_jaccard": 1.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5224787592887878,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.4541752338409424,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.49407657980918884,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.2880380153656006,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.5180233120918274,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.3830068111419678,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 3
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:3733",
+          "elapsed_seconds": 13.480444311979227,
+          "entropy_normalized_kl_median": 0.39694535732269287,
+          "forward_count": 4,
+          "forward_seconds": 13.291946707875468,
+          "position_count": 874,
+          "position_pair_kl_median": 2.8485350608825684,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.343875914812088,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.6125688552856445,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3245047628879547,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.474883556365967,
+              "position_count": 227,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5819984078407288,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.494664192199707,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.7251878380775452,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.9236674308776855,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 4
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1401",
+          "elapsed_seconds": 13.47817545896396,
+          "entropy_normalized_kl_median": 0.387599915266037,
+          "forward_count": 4,
+          "forward_seconds": 13.290673957206309,
+          "position_count": 874,
+          "position_pair_kl_median": 2.69235897064209,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.36637014150619507,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.5827107429504395,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.39379072189331055,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.748793125152588,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.39227190613746643,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.6651554107666016,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.3942558765411377,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.7008986473083496,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 5
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:644",
+          "elapsed_seconds": 13.486827973043546,
+          "entropy_normalized_kl_median": 0.5813884735107422,
+          "forward_count": 4,
+          "forward_seconds": 13.29546549578663,
+          "position_count": 874,
+          "position_pair_kl_median": 3.5573806762695312,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5684686303138733,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.5610713958740234,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.5948935151100159,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.586393356323242,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.01895734667778015,
+              "entropy_normalized_kl_median": 0.5760309100151062,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.532357931137085,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.587226152420044,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.521825075149536,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 6
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5630",
+          "elapsed_seconds": 13.480105238035321,
+          "entropy_normalized_kl_median": 0.895568311214447,
+          "forward_count": 4,
+          "forward_seconds": 13.289327023900114,
+          "position_count": 874,
+          "position_pair_kl_median": 5.226649761199951,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8279430270195007,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 5.009300231933594,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.9107523560523987,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 5.259765625,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.9065364599227905,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 5.229735374450684,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.9424024820327759,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.345142364501953,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 7
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5767",
+          "elapsed_seconds": 13.480114857084118,
+          "entropy_normalized_kl_median": 0.41235706210136414,
+          "forward_count": 4,
+          "forward_seconds": 13.291493676952086,
+          "position_count": 874,
+          "position_pair_kl_median": 2.907271385192871,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.40999704599380493,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.9063825607299805,
+              "position_count": 243,
+              "topk_jaccard": 1.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.42452743649482727,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.9726638793945312,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.40941014885902405,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.8842689990997314,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.40492406487464905,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.8543930053710938,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.1666666716337204,
+          "trajectory_index": 8
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2178",
+          "elapsed_seconds": 13.479928391985595,
+          "entropy_normalized_kl_median": 0.4219549000263214,
+          "forward_count": 4,
+          "forward_seconds": 13.28816234297119,
+          "position_count": 874,
+          "position_pair_kl_median": 2.7450170516967773,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.36682429909706116,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.4686830043792725,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.40066617727279663,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.640796184539795,
+              "position_count": 227,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.45483270287513733,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.869685649871826,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.015544041059911251,
+              "entropy_normalized_kl_median": 0.4828093945980072,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.9720375537872314,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 9
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1599",
+          "elapsed_seconds": 13.480215059011243,
+          "entropy_normalized_kl_median": 0.6941885948181152,
+          "forward_count": 4,
+          "forward_seconds": 13.286240415880457,
+          "position_count": 874,
+          "position_pair_kl_median": 4.616206169128418,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6947748064994812,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.599538803100586,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6982273459434509,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.630340576171875,
+              "position_count": 227,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6916486024856567,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.597498893737793,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.6941885948181152,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.632606506347656,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.1666666716337204,
+          "trajectory_index": 10
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5400",
+          "elapsed_seconds": 13.485426311031915,
+          "entropy_normalized_kl_median": 0.6302865147590637,
+          "forward_count": 4,
+          "forward_seconds": 13.294309239834547,
+          "position_count": 874,
+          "position_pair_kl_median": 4.541191101074219,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6208851337432861,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.522116661071777,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.008810572326183319,
+              "entropy_normalized_kl_median": 0.6409879326820374,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.596194267272949,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.01895734667778015,
+              "entropy_normalized_kl_median": 0.6339163780212402,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.57263708114624,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.020725388079881668,
+              "entropy_normalized_kl_median": 0.6080043315887451,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.304488182067871,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 11
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:6806",
+          "elapsed_seconds": 13.48901203693822,
+          "entropy_normalized_kl_median": 0.5541343688964844,
+          "forward_count": 4,
+          "forward_seconds": 13.296971067902632,
+          "position_count": 874,
+          "position_pair_kl_median": 3.777519464492798,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5323006510734558,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.6995749473571777,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5353618860244751,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.685636520385742,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5799785852432251,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.854668378829956,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.08290155231952667,
+              "entropy_normalized_kl_median": 1.0538749694824219,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.486746788024902,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 12
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4183",
+          "elapsed_seconds": 13.4788678860059,
+          "entropy_normalized_kl_median": 0.44495493173599243,
+          "forward_count": 4,
+          "forward_seconds": 13.288536405889317,
+          "position_count": 874,
+          "position_pair_kl_median": 3.2459373474121094,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.4598618745803833,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.3526041507720947,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.07048457860946655,
+              "entropy_normalized_kl_median": 0.4293348789215088,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.1565146446228027,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.09004739671945572,
+              "entropy_normalized_kl_median": 0.4384947717189789,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.0765528678894043,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.11398963630199432,
+              "entropy_normalized_kl_median": 0.4231692850589752,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.951225757598877,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 13
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:3478",
+          "elapsed_seconds": 13.473875430994667,
+          "entropy_normalized_kl_median": 0.40002182126045227,
+          "forward_count": 4,
+          "forward_seconds": 13.288365663029253,
+          "position_count": 874,
+          "position_pair_kl_median": 2.617440700531006,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.37386593222618103,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.498666763305664,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.3810083270072937,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.5421900749206543,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4068676233291626,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.6456704139709473,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.48238012194633484,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.0518038272857666,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 14
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4304",
+          "elapsed_seconds": 13.475307413027622,
+          "entropy_normalized_kl_median": 0.3431030213832855,
+          "forward_count": 4,
+          "forward_seconds": 13.28455792996101,
+          "position_count": 874,
+          "position_pair_kl_median": 2.434061288833618,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.32663220167160034,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.3501152992248535,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.30770939588546753,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.2369823455810547,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.35996708273887634,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.485337257385254,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.3973143398761749,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.6708731651306152,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 15
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:303",
+          "elapsed_seconds": 13.482811079942621,
+          "entropy_normalized_kl_median": 0.4872186481952667,
+          "forward_count": 4,
+          "forward_seconds": 13.292420860030688,
+          "position_count": 874,
+          "position_pair_kl_median": 3.1930761337280273,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.46428439021110535,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.1195156574249268,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4986207187175751,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.2510640621185303,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4940691292285919,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.226912498474121,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4851614236831665,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.1787285804748535,
+              "position_count": 193,
+              "topk_jaccard": 0.3333333432674408
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 16
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5056",
+          "elapsed_seconds": 13.48116151499562,
+          "entropy_normalized_kl_median": 0.48368048667907715,
+          "forward_count": 4,
+          "forward_seconds": 13.293252979055978,
+          "position_count": 874,
+          "position_pair_kl_median": 2.9805922508239746,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.48280248045921326,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.977234125137329,
+              "position_count": 243,
+              "topk_jaccard": 1.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.48840442299842834,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.9887521266937256,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.46996042132377625,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.92553448677063,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5062403082847595,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.061221122741699,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.1666666716337204,
+          "trajectory_index": 17
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:855",
+          "elapsed_seconds": 13.484582333010621,
+          "entropy_normalized_kl_median": 0.811724066734314,
+          "forward_count": 4,
+          "forward_seconds": 13.297395120025612,
+          "position_count": 874,
+          "position_pair_kl_median": 5.4980316162109375,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.7885509729385376,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 5.352470397949219,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7865172624588013,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 5.360230445861816,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8282994031906128,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 5.637298583984375,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.8439999222755432,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.699034690856934,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 18
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:83",
+          "elapsed_seconds": 13.475753797916695,
+          "entropy_normalized_kl_median": 0.33785712718963623,
+          "forward_count": 4,
+          "forward_seconds": 13.28267425717786,
+          "position_count": 874,
+          "position_pair_kl_median": 2.2374253273010254,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.33485737442970276,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.2346792221069336,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3289717435836792,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.203906536102295,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.32758742570877075,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.202211380004883,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.3536398112773895,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.291785955429077,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 19
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1211",
+          "elapsed_seconds": 13.482699741027318,
+          "entropy_normalized_kl_median": 0.5600962042808533,
+          "forward_count": 4,
+          "forward_seconds": 13.290519539033994,
+          "position_count": 874,
+          "position_pair_kl_median": 3.6609914302825928,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.49461954832077026,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.373568534851074,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5695956349372864,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.7000555992126465,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.588169515132904,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.809044122695923,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5618101954460144,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.651855707168579,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 20
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4258",
+          "elapsed_seconds": 13.477904617902823,
+          "entropy_normalized_kl_median": 0.661344051361084,
+          "forward_count": 4,
+          "forward_seconds": 13.288462731987238,
+          "position_count": 874,
+          "position_pair_kl_median": 4.452022552490234,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.684546947479248,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.633011817932129,
+              "position_count": 243,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6385935544967651,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.340334892272949,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6075775027275085,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.099307060241699,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6758474111557007,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.510156154632568,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 21
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2220",
+          "elapsed_seconds": 13.472091387957335,
+          "entropy_normalized_kl_median": 0.6865676641464233,
+          "forward_count": 4,
+          "forward_seconds": 13.282222650945187,
+          "position_count": 874,
+          "position_pair_kl_median": 4.456562042236328,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.705390214920044,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.560081481933594,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.6861020922660828,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.444328308105469,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.6810699105262756,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.451401233673096,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.660971999168396,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.3272247314453125,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 22
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:6902",
+          "elapsed_seconds": 13.47549296694342,
+          "entropy_normalized_kl_median": 0.4673707187175751,
+          "forward_count": 4,
+          "forward_seconds": 13.28787564090453,
+          "position_count": 874,
+          "position_pair_kl_median": 3.2012228965759277,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.46120485663414,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.1753432750701904,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.42585843801498413,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.927224636077881,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.47409719228744507,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.254855155944824,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.48718100786209106,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.3436694145202637,
+              "position_count": 193,
+              "topk_jaccard": 0.3333333432674408
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 23
+        }
+      ],
+      "documents_preserved": 24,
+      "failures": [],
+      "fidelity": {
+        "aggregation_unit": "document",
+        "documents_failed": 0,
+        "documents_successful": 24,
+        "entropy_normalized_kl_document_median_then_across_documents_median": 0.5317739248275757,
+        "position_pair_kl_document_median_then_across_documents_median": 3.469183921813965,
+        "topk_jaccard_document_median": 0.0
+      },
+      "finished_at_utc": "2026-09-01T06:20:10.922963+00:00",
+      "match": "not_applicable_no_free_parameter",
+      "null": "mean_pattern",
+      "status": "completed"
+    },
+    "position_shuffle": {
+      "approximator": "position_shuffle_null",
+      "documents": [
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1543",
+          "elapsed_seconds": 14.39377234398853,
+          "entropy_normalized_kl_median": 0.22739282250404358,
+          "forward_count": 4,
+          "forward_seconds": 14.205075422069058,
+          "null_seed": 6104501,
+          "position_count": 874,
+          "position_pair_kl_median": 1.5127594470977783,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.20782147347927094,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.3938047885894775,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.008810572326183319,
+              "entropy_normalized_kl_median": 0.22813226282596588,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.5220698118209839,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.22739282250404358,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.5403437614440918,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.25223618745803833,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.662308692932129,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 0
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2450",
+          "elapsed_seconds": 14.393261743010953,
+          "entropy_normalized_kl_median": 0.2964334785938263,
+          "forward_count": 4,
+          "forward_seconds": 14.206675183027983,
+          "null_seed": 6104502,
+          "position_count": 874,
+          "position_pair_kl_median": 1.9154393672943115,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.26220694184303284,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7764776945114136,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.29162752628326416,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.8687776327133179,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.009478673338890076,
+              "entropy_normalized_kl_median": 0.32908791303634644,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.995386004447937,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.041450776159763336,
+              "entropy_normalized_kl_median": 0.374752014875412,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.2391602993011475,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 1
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1972",
+          "elapsed_seconds": 14.397450532997027,
+          "entropy_normalized_kl_median": 0.23545625805854797,
+          "forward_count": 4,
+          "forward_seconds": 14.203864493058063,
+          "null_seed": 6104503,
+          "position_count": 874,
+          "position_pair_kl_median": 1.5413448810577393,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.21117635071277618,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.3926112651824951,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.022026430815458298,
+              "entropy_normalized_kl_median": 0.20663654804229736,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.3820675611495972,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.09478673338890076,
+              "entropy_normalized_kl_median": 0.24403150379657745,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.549332857131958,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.17616580426692963,
+              "entropy_normalized_kl_median": 0.2928301990032196,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.8844094276428223,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 2
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:63",
+          "elapsed_seconds": 14.39332569099497,
+          "entropy_normalized_kl_median": 0.25155365467071533,
+          "forward_count": 4,
+          "forward_seconds": 14.200386328040622,
+          "null_seed": 6104504,
+          "position_count": 874,
+          "position_pair_kl_median": 1.6669825315475464,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.23420146107673645,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.5658140182495117,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.24439029395580292,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.6371991634368896,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.25503987073898315,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.659496545791626,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.27457892894744873,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.7982169389724731,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 3
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:3733",
+          "elapsed_seconds": 14.399436612031423,
+          "entropy_normalized_kl_median": 0.2565899193286896,
+          "forward_count": 4,
+          "forward_seconds": 14.20486934913788,
+          "null_seed": 6104505,
+          "position_count": 874,
+          "position_pair_kl_median": 1.6375259160995483,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.1457522064447403,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.0885698795318604,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.14335493743419647,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.093585729598999,
+              "position_count": 227,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.31051984429359436,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.8418164253234863,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.4499814808368683,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.408745050430298,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 4
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1401",
+          "elapsed_seconds": 14.392711409949698,
+          "entropy_normalized_kl_median": 0.24122793972492218,
+          "forward_count": 4,
+          "forward_seconds": 14.203260182985105,
+          "null_seed": 6104506,
+          "position_count": 874,
+          "position_pair_kl_median": 1.648552417755127,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2107788622379303,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.4463146924972534,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.22986730933189392,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.5695635080337524,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.25255072116851807,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.7109993696212769,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.2907286286354065,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.9852874279022217,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 5
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:644",
+          "elapsed_seconds": 14.40018924092874,
+          "entropy_normalized_kl_median": 0.2501564621925354,
+          "forward_count": 4,
+          "forward_seconds": 14.20434120297432,
+          "null_seed": 6104507,
+          "position_count": 874,
+          "position_pair_kl_median": 1.5136492252349854,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.21897153556346893,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.3647544384002686,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.2613465487957001,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.566498041152954,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.01895734667778015,
+              "entropy_normalized_kl_median": 0.2555471360683441,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.5467674732208252,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.29130086302757263,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.745997428894043,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 6
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5630",
+          "elapsed_seconds": 14.394459477975033,
+          "entropy_normalized_kl_median": 0.34680646657943726,
+          "forward_count": 4,
+          "forward_seconds": 14.203990013920702,
+          "null_seed": 6104508,
+          "position_count": 874,
+          "position_pair_kl_median": 2.017179489135742,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.30473875999450684,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.8588637113571167,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.362900048494339,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.084583044052124,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3591262996196747,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.0637803077697754,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3791314661502838,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.1308135986328125,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 7
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5767",
+          "elapsed_seconds": 14.397119957022369,
+          "entropy_normalized_kl_median": 0.2957976758480072,
+          "forward_count": 4,
+          "forward_seconds": 14.204313014168292,
+          "null_seed": 6104509,
+          "position_count": 874,
+          "position_pair_kl_median": 2.074925661087036,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.2936546206474304,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.063568592071533,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.30181264877319336,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.1199193000793457,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.2850552201271057,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.0061733722686768,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3020724952220917,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.08844256401062,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 8
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2178",
+          "elapsed_seconds": 14.391745729953982,
+          "entropy_normalized_kl_median": 0.2847895622253418,
+          "forward_count": 4,
+          "forward_seconds": 14.20083733717911,
+          "null_seed": 6104510,
+          "position_count": 874,
+          "position_pair_kl_median": 1.8331730365753174,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.22657622396945953,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.5196497440338135,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.26508307456970215,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.7453309297561646,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.3125256597995758,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.9779400825500488,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.015544041059911251,
+              "entropy_normalized_kl_median": 0.3531193733215332,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.1537017822265625,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 9
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1599",
+          "elapsed_seconds": 14.404906008043326,
+          "entropy_normalized_kl_median": 0.25131121277809143,
+          "forward_count": 4,
+          "forward_seconds": 14.206157773034647,
+          "null_seed": 6104511,
+          "position_count": 874,
+          "position_pair_kl_median": 1.681172490119934,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.26163703203201294,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.6943910121917725,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.24037374556064606,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.5790205001831055,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2543017268180847,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.6960737705230713,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.25878357887268066,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.7035715579986572,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 10
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5400",
+          "elapsed_seconds": 14.39885466301348,
+          "entropy_normalized_kl_median": 0.26205673813819885,
+          "forward_count": 4,
+          "forward_seconds": 14.209831765852869,
+          "null_seed": 6104512,
+          "position_count": 874,
+          "position_pair_kl_median": 1.8737316131591797,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.24514073133468628,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7715997695922852,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.008810572326183319,
+              "entropy_normalized_kl_median": 0.2593193054199219,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.8424221277236938,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.01895734667778015,
+              "entropy_normalized_kl_median": 0.26761120557785034,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.8935385942459106,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.020725388079881668,
+              "entropy_normalized_kl_median": 0.2920348048210144,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.0346591472625732,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 11
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:6806",
+          "elapsed_seconds": 14.396830832934938,
+          "entropy_normalized_kl_median": 0.34619203209877014,
+          "forward_count": 4,
+          "forward_seconds": 14.20653246191796,
+          "null_seed": 6104513,
+          "position_count": 874,
+          "position_pair_kl_median": 2.333153247833252,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3029961585998535,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 2.065737247467041,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.310369610786438,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 2.1085686683654785,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3238895535469055,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.138240337371826,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.08290155231952667,
+              "entropy_normalized_kl_median": 0.636770486831665,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.376081943511963,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 12
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4183",
+          "elapsed_seconds": 14.39655079995282,
+          "entropy_normalized_kl_median": 0.20388808846473694,
+          "forward_count": 4,
+          "forward_seconds": 14.205994832096621,
+          "null_seed": 6104514,
+          "position_count": 874,
+          "position_pair_kl_median": 1.49336576461792,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.2295154631137848,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.6942278146743774,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.07048457860946655,
+              "entropy_normalized_kl_median": 0.1858963817358017,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.3816015720367432,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.09004739671945572,
+              "entropy_normalized_kl_median": 0.1813334971666336,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.319143533706665,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.11398963630199432,
+              "entropy_normalized_kl_median": 0.19794538617134094,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.4715938568115234,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 13
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:3478",
+          "elapsed_seconds": 14.394869396928698,
+          "entropy_normalized_kl_median": 0.28330671787261963,
+          "forward_count": 4,
+          "forward_seconds": 14.207039965083823,
+          "null_seed": 6104515,
+          "position_count": 874,
+          "position_pair_kl_median": 1.8454489707946777,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.26794713735580444,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7614922523498535,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.26137399673461914,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.7581968307495117,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.28596681356430054,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.8410606384277344,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.32050228118896484,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 2.007327079772949,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 14
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4304",
+          "elapsed_seconds": 14.392406018916517,
+          "entropy_normalized_kl_median": 0.271139919757843,
+          "forward_count": 4,
+          "forward_seconds": 14.20212408597581,
+          "null_seed": 6104516,
+          "position_count": 874,
+          "position_pair_kl_median": 1.860400915145874,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.24104680120944977,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7250789403915405,
+              "position_count": 243,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.24627017974853516,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.802844524383545,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.295165479183197,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.9865717887878418,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.29636070132255554,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.9402174949645996,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 15
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:303",
+          "elapsed_seconds": 14.396509025013074,
+          "entropy_normalized_kl_median": 0.29364708065986633,
+          "forward_count": 4,
+          "forward_seconds": 14.207513686036691,
+          "null_seed": 6104517,
+          "position_count": 874,
+          "position_pair_kl_median": 1.9115153551101685,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.26911595463752747,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7830677032470703,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.29985180497169495,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.9509855508804321,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.32243746519088745,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 2.073155403137207,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2963946461677551,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.9267486333847046,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 16
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5056",
+          "elapsed_seconds": 14.394686304032803,
+          "entropy_normalized_kl_median": 0.30957260727882385,
+          "forward_count": 4,
+          "forward_seconds": 14.20349333086051,
+          "null_seed": 6104518,
+          "position_count": 874,
+          "position_pair_kl_median": 1.8938080072402954,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2921683192253113,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.8166427612304688,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.32594841718673706,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.9721735715866089,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.3014601767063141,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.8674558401107788,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.33075451850891113,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.9844050407409668,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 17
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:855",
+          "elapsed_seconds": 14.399266269989312,
+          "entropy_normalized_kl_median": 0.25473663210868835,
+          "forward_count": 4,
+          "forward_seconds": 14.20862297900021,
+          "null_seed": 6104519,
+          "position_count": 874,
+          "position_pair_kl_median": 1.7220369577407837,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.25994375348091125,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7649227380752563,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2430626004934311,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.6488008499145508,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2560587227344513,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.724151611328125,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.26717421412467957,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.7922677993774414,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 18
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:83",
+          "elapsed_seconds": 14.401479096035473,
+          "entropy_normalized_kl_median": 0.2006019800901413,
+          "forward_count": 4,
+          "forward_seconds": 14.210738951922394,
+          "null_seed": 6104520,
+          "position_count": 874,
+          "position_pair_kl_median": 1.336179256439209,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.19526523351669312,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.346855640411377,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.19354261457920074,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.3066967725753784,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.1984695941209793,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.3027610778808594,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.2189566195011139,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.4367167949676514,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 19
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1211",
+          "elapsed_seconds": 14.402260109898634,
+          "entropy_normalized_kl_median": 0.23779228329658508,
+          "forward_count": 4,
+          "forward_seconds": 14.210736150853336,
+          "null_seed": 6104521,
+          "position_count": 874,
+          "position_pair_kl_median": 1.5300791263580322,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.20782844722270966,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.3490039110183716,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2420566827058792,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.5679597854614258,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2569979131221771,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.6629838943481445,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.24215446412563324,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.5730921030044556,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 20
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4258",
+          "elapsed_seconds": 14.399021281977184,
+          "entropy_normalized_kl_median": 0.26889097690582275,
+          "forward_count": 4,
+          "forward_seconds": 14.20565351692494,
+          "null_seed": 6104522,
+          "position_count": 874,
+          "position_pair_kl_median": 1.8038533926010132,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.2555863857269287,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.7375109195709229,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2569747865200043,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.7649412155151367,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2690497636795044,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.8038533926010132,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.28571000695228577,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.89805269241333,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 21
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2220",
+          "elapsed_seconds": 14.40009185706731,
+          "entropy_normalized_kl_median": 0.24842125177383423,
+          "forward_count": 4,
+          "forward_seconds": 14.214285798952915,
+          "null_seed": 6104523,
+          "position_count": 874,
+          "position_pair_kl_median": 1.62026846408844,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.25683653354644775,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.6497745513916016,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.24325039982795715,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.5713802576065063,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.24749867618083954,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.6246535778045654,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.2462591528892517,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.610146403312683,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 22
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:6902",
+          "elapsed_seconds": 14.398330163909122,
+          "entropy_normalized_kl_median": 0.19546644389629364,
+          "forward_count": 4,
+          "forward_seconds": 14.207034336053766,
+          "null_seed": 6104524,
+          "position_count": 874,
+          "position_pair_kl_median": 1.3422412872314453,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.1879803091287613,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 1.2927581071853638,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.18658770620822906,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 1.2895786762237549,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.19993644952774048,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 1.376415729522705,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.20867875218391418,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 1.4269123077392578,
+              "position_count": 193,
+              "topk_jaccard": 0.3333333432674408
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 23
+        }
+      ],
+      "documents_preserved": 24,
+      "failures": [],
+      "fidelity": {
+        "aggregation_unit": "document",
+        "documents_failed": 0,
+        "documents_successful": 24,
+        "entropy_normalized_kl_document_median_then_across_documents_median": 0.25566327571868896,
+        "position_pair_kl_document_median_then_across_documents_median": 1.7016047239303589,
+        "topk_jaccard_document_median": 0.0
+      },
+      "finished_at_utc": "2026-09-01T06:25:56.603218+00:00",
+      "match": "not_applicable_no_free_parameter",
+      "null": "position_shuffle",
+      "status": "completed"
+    },
+    "uniform": {
+      "approximator": "uniform_null",
+      "documents": [
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1543",
+          "elapsed_seconds": 10.669913259916939,
+          "entropy_normalized_kl_median": 0.5536000728607178,
+          "forward_count": 4,
+          "forward_seconds": 10.215030748164281,
+          "position_count": 874,
+          "position_pair_kl_median": 3.739312171936035,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4975355267524719,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.3574366569519043,
+              "position_count": 243,
+              "topk_jaccard": 1.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.008810572326183319,
+              "entropy_normalized_kl_median": 0.5548076033592224,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.7488303184509277,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5547205805778503,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.7474958896636963,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.5910996198654175,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.922884225845337,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 0
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2450",
+          "elapsed_seconds": 10.313391595962457,
+          "entropy_normalized_kl_median": 0.4941393733024597,
+          "forward_count": 4,
+          "forward_seconds": 9.881189999869093,
+          "position_count": 874,
+          "position_pair_kl_median": 3.2507686614990234,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4687269628047943,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.0586178302764893,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4853067398071289,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.064443588256836,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.009478673338890076,
+              "entropy_normalized_kl_median": 0.5472366809844971,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.4231302738189697,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.041450776159763336,
+              "entropy_normalized_kl_median": 0.5839768052101135,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.5823073387145996,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 1
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1972",
+          "elapsed_seconds": 10.304817707976326,
+          "entropy_normalized_kl_median": 0.7433735728263855,
+          "forward_count": 4,
+          "forward_seconds": 9.873965471051633,
+          "position_count": 874,
+          "position_pair_kl_median": 4.845523834228516,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6964886784553528,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.624804496765137,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.022026430815458298,
+              "entropy_normalized_kl_median": 0.6615294218063354,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.524242401123047,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.09478673338890076,
+              "entropy_normalized_kl_median": 0.7936000823974609,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 5.061350345611572,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.17616580426692963,
+              "entropy_normalized_kl_median": 0.8448764085769653,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.362412929534912,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 2
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:63",
+          "elapsed_seconds": 10.321143855922855,
+          "entropy_normalized_kl_median": 0.6972382664680481,
+          "forward_count": 4,
+          "forward_seconds": 9.892536864150316,
+          "position_count": 874,
+          "position_pair_kl_median": 4.62721586227417,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.6863775849342346,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.591047286987305,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6998893618583679,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.62645149230957,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7041893601417542,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.648006439208984,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.720511257648468,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.692070960998535,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 3
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:3733",
+          "elapsed_seconds": 10.310730808065273,
+          "entropy_normalized_kl_median": 0.5365097522735596,
+          "forward_count": 4,
+          "forward_seconds": 9.883563467068598,
+          "position_count": 874,
+          "position_pair_kl_median": 3.8469321727752686,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.44335636496543884,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.3498454093933105,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.4611457586288452,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.5153958797454834,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7972071766853333,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.7563862800598145,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.9716085195541382,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.254878044128418,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 4
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1401",
+          "elapsed_seconds": 10.430812339996919,
+          "entropy_normalized_kl_median": 0.6431637406349182,
+          "forward_count": 4,
+          "forward_seconds": 10.000973785063252,
+          "position_count": 874,
+          "position_pair_kl_median": 4.473033905029297,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6098045110702515,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.2986836433410645,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6356372237205505,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.438901901245117,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.6723296642303467,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.5865373611450195,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.6763579249382019,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.636460304260254,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 5
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:644",
+          "elapsed_seconds": 10.325345542980358,
+          "entropy_normalized_kl_median": 0.7622374296188354,
+          "forward_count": 4,
+          "forward_seconds": 9.894166533951648,
+          "position_count": 874,
+          "position_pair_kl_median": 4.665037631988525,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7103344202041626,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.43876314163208,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.7743310928344727,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.688816070556641,
+              "position_count": 227,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.01895734667778015,
+              "entropy_normalized_kl_median": 0.7725378274917603,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.6884965896606445,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.8142368793487549,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.873739242553711,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.1666666716337204,
+          "trajectory_index": 6
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5630",
+          "elapsed_seconds": 10.32240335806273,
+          "entropy_normalized_kl_median": 0.8051275014877319,
+          "forward_count": 4,
+          "forward_seconds": 9.88549857295584,
+          "position_count": 874,
+          "position_pair_kl_median": 4.703172206878662,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7457164525985718,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.513696670532227,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8248134255409241,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.754952907562256,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8277729153633118,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.767846584320068,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8587102293968201,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.852908134460449,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 7
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5767",
+          "elapsed_seconds": 10.319134377059527,
+          "entropy_normalized_kl_median": 0.6389144062995911,
+          "forward_count": 4,
+          "forward_seconds": 9.893472656956874,
+          "position_count": 874,
+          "position_pair_kl_median": 4.499721050262451,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.6330209374427795,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.486392974853516,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6396360993385315,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.491747856140137,
+              "position_count": 227,
+              "topk_jaccard": 1.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.6484235525131226,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.565578937530518,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6353364586830139,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.472522735595703,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.1666666716337204,
+          "trajectory_index": 8
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2178",
+          "elapsed_seconds": 10.328051675925963,
+          "entropy_normalized_kl_median": 0.6971717476844788,
+          "forward_count": 4,
+          "forward_seconds": 9.89514778892044,
+          "position_count": 874,
+          "position_pair_kl_median": 4.514684677124023,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6395184993743896,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.306200981140137,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6637881398200989,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.372077941894531,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.7318468689918518,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.606266498565674,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.015544041059911251,
+              "entropy_normalized_kl_median": 0.7564570307731628,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.657317161560059,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 9
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1599",
+          "elapsed_seconds": 10.315716936951503,
+          "entropy_normalized_kl_median": 0.6084352135658264,
+          "forward_count": 4,
+          "forward_seconds": 9.883389129070565,
+          "position_count": 874,
+          "position_pair_kl_median": 4.039628982543945,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6108776330947876,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.05096435546875,
+              "position_count": 243,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6108106374740601,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.039628982543945,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.605428159236908,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.028299331665039,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.6078898310661316,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.050307273864746,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 10
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5400",
+          "elapsed_seconds": 10.3207857349189,
+          "entropy_normalized_kl_median": 0.5704727172851562,
+          "forward_count": 4,
+          "forward_seconds": 9.885997384903021,
+          "position_count": 874,
+          "position_pair_kl_median": 4.090808868408203,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5210118293762207,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.8094124794006348,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.008810572326183319,
+              "entropy_normalized_kl_median": 0.5845267176628113,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.162898063659668,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.01895734667778015,
+              "entropy_normalized_kl_median": 0.5857537388801575,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.1715593338012695,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.020725388079881668,
+              "entropy_normalized_kl_median": 0.5950903296470642,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.171757698059082,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 11
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:6806",
+          "elapsed_seconds": 10.314185247989371,
+          "entropy_normalized_kl_median": 0.6057688593864441,
+          "forward_count": 4,
+          "forward_seconds": 9.887802032055333,
+          "position_count": 874,
+          "position_pair_kl_median": 4.1273345947265625,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5727976560592651,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.9729461669921875,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5880260467529297,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.036835193634033,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6494242548942566,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.303896427154541,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.08290155231952667,
+              "entropy_normalized_kl_median": 1.10578191280365,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.771993637084961,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 12
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4183",
+          "elapsed_seconds": 10.320549927069806,
+          "entropy_normalized_kl_median": 0.5154129862785339,
+          "forward_count": 4,
+          "forward_seconds": 9.889197289012372,
+          "position_count": 874,
+          "position_pair_kl_median": 3.7279603481292725,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.48463189601898193,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.549778938293457,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.07048457860946655,
+              "entropy_normalized_kl_median": 0.4858143627643585,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.6046371459960938,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.09004739671945572,
+              "entropy_normalized_kl_median": 0.5432349443435669,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.8322272300720215,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.11398963630199432,
+              "entropy_normalized_kl_median": 0.5422356724739075,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.835930824279785,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 13
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:3478",
+          "elapsed_seconds": 10.319435224984773,
+          "entropy_normalized_kl_median": 0.752129316329956,
+          "forward_count": 4,
+          "forward_seconds": 9.890290810959414,
+          "position_count": 874,
+          "position_pair_kl_median": 4.921617031097412,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7263827323913574,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.836327075958252,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.7274383306503296,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.864163398742676,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.7594929337501526,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.932647705078125,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.8178531527519226,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.149771690368652,
+              "position_count": 193,
+              "topk_jaccard": 1.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 14
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4304",
+          "elapsed_seconds": 10.314704474061728,
+          "entropy_normalized_kl_median": 0.6048613786697388,
+          "forward_count": 4,
+          "forward_seconds": 9.890043555991724,
+          "position_count": 874,
+          "position_pair_kl_median": 4.303430557250977,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.008230452425777912,
+              "entropy_normalized_kl_median": 0.5674595236778259,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.077722549438477,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5703537464141846,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.139123916625977,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6497305631637573,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.485525608062744,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.6968258023262024,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.659305572509766,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 15
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:303",
+          "elapsed_seconds": 10.325315966969356,
+          "entropy_normalized_kl_median": 0.6485278010368347,
+          "forward_count": 4,
+          "forward_seconds": 9.89360080996994,
+          "position_count": 874,
+          "position_pair_kl_median": 4.254915237426758,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6175239086151123,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.137025356292725,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6602870225906372,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.293776988983154,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6559033393859863,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.285043716430664,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6496269106864929,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.249974250793457,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 16
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:5056",
+          "elapsed_seconds": 10.335188011056744,
+          "entropy_normalized_kl_median": 0.8860815167427063,
+          "forward_count": 4,
+          "forward_seconds": 9.896657139062881,
+          "position_count": 874,
+          "position_pair_kl_median": 5.46090030670166,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8901015520095825,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 5.494157791137695,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8840461373329163,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 5.394203186035156,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8590708374977112,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 5.345971584320068,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.9179968237876892,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 5.563342094421387,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 17
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:855",
+          "elapsed_seconds": 10.325266151921824,
+          "entropy_normalized_kl_median": 0.5615718364715576,
+          "forward_count": 4,
+          "forward_seconds": 9.885850279941224,
+          "position_count": 874,
+          "position_pair_kl_median": 3.8244216442108154,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.5639296174049377,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.832811117172241,
+              "position_count": 243,
+              "topk_jaccard": 1.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5458109974861145,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.7812514305114746,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5611149668693542,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.8244216442108154,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.010362694039940834,
+              "entropy_normalized_kl_median": 0.5710949897766113,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.8639469146728516,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 18
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:83",
+          "elapsed_seconds": 10.326104425010271,
+          "entropy_normalized_kl_median": 0.901701807975769,
+          "forward_count": 4,
+          "forward_seconds": 9.896030111936852,
+          "position_count": 874,
+          "position_pair_kl_median": 5.963409423828125,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8712749481201172,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 5.860106468200684,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8529229760169983,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 5.70130729675293,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.8942493200302124,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 5.971869468688965,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.9555811882019043,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 6.2093706130981445,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 19
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:1211",
+          "elapsed_seconds": 10.318992440938018,
+          "entropy_normalized_kl_median": 0.6837743520736694,
+          "forward_count": 4,
+          "forward_seconds": 9.886696559959091,
+          "position_count": 874,
+          "position_pair_kl_median": 4.458407402038574,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6252426505088806,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.2497239112854,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6867017149925232,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.46613883972168,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6948632597923279,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.517792701721191,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6880761981010437,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.468911647796631,
+              "position_count": 193,
+              "topk_jaccard": 0.3333333432674408
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.1666666716337204,
+          "trajectory_index": 20
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:4258",
+          "elapsed_seconds": 10.312803757959045,
+          "entropy_normalized_kl_median": 0.6243966817855835,
+          "forward_count": 4,
+          "forward_seconds": 9.886029245099053,
+          "position_count": 874,
+          "position_pair_kl_median": 4.222324371337891,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.004115226212888956,
+              "entropy_normalized_kl_median": 0.6241331100463867,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.240969181060791,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6123577952384949,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.168655872344971,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6186017990112305,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.187026500701904,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6399728059768677,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.271641731262207,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 21
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:2220",
+          "elapsed_seconds": 10.324286057963036,
+          "entropy_normalized_kl_median": 0.5402706265449524,
+          "forward_count": 4,
+          "forward_seconds": 9.892648892011493,
+          "position_count": 874,
+          "position_pair_kl_median": 3.508556842803955,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.547643780708313,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 3.5469555854797363,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.5423784852027893,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 3.508131265640259,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.5355089902877808,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 3.4970521926879883,
+              "position_count": 211,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.5317284464836121,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 3.478710174560547,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 22
+        },
+        {
+          "document_id": "fineweb_edu:sample-10BT:train:6902",
+          "elapsed_seconds": 10.3137500109151,
+          "entropy_normalized_kl_median": 0.648446798324585,
+          "forward_count": 4,
+          "forward_seconds": 9.886758831096813,
+          "position_count": 874,
+          "position_pair_kl_median": 4.438386917114258,
+          "state_values": [
+            {
+              "entropy_floor_exclusion_rate": 0.0,
+              "entropy_normalized_kl_median": 0.6391862630844116,
+              "mask_ratio": 0.94921875,
+              "official_step": 8,
+              "paired_kl_median": 4.400461673736572,
+              "position_count": 243,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.0044052861630916595,
+              "entropy_normalized_kl_median": 0.6517087817192078,
+              "mask_ratio": 0.88671875,
+              "official_step": 16,
+              "paired_kl_median": 4.464326858520508,
+              "position_count": 227,
+              "topk_jaccard": 0.0
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.004739336669445038,
+              "entropy_normalized_kl_median": 0.6520098447799683,
+              "mask_ratio": 0.82421875,
+              "official_step": 24,
+              "paired_kl_median": 4.444973945617676,
+              "position_count": 211,
+              "topk_jaccard": 0.3333333432674408
+            },
+            {
+              "entropy_floor_exclusion_rate": 0.005181347019970417,
+              "entropy_normalized_kl_median": 0.6494624018669128,
+              "mask_ratio": 0.75390625,
+              "official_step": 33,
+              "paired_kl_median": 4.4297895431518555,
+              "position_count": 193,
+              "topk_jaccard": 0.0
+            }
+          ],
+          "states_measured": 4,
+          "status": "ok",
+          "topk_jaccard_median": 0.0,
+          "trajectory_index": 23
+        }
+      ],
+      "documents_preserved": 24,
+      "failures": [],
+      "fidelity": {
+        "aggregation_unit": "document",
+        "documents_failed": 0,
+        "documents_successful": 24,
+        "entropy_normalized_kl_document_median_then_across_documents_median": 0.6410390734672546,
+        "position_pair_kl_document_median_then_across_documents_median": 4.370908737182617,
+        "topk_jaccard_document_median": 0.0
+      },
+      "finished_at_utc": "2026-09-01T06:14:47.216253+00:00",
+      "match": "not_applicable_no_free_parameter",
+      "null": "uniform",
+      "status": "completed"
+    }
+  },
+  "confirmatory": false,
+  "created_at_utc": "2026-09-01T06:10:29.618659+00:00",
+  "execution": {
+    "finished_at_utc": "2026-09-01T06:25:56.612134+00:00",
+    "last_document_finished_at_utc": "2026-09-01T06:25:56.596327+00:00",
+    "trajectory_cache_peak_resident_payloads": 1,
+    "wall_seconds_this_invocation": 927.0134366370039
+  },
+  "existing_arm_KL": {
+    "pool": {
+      "fineweb_edu:sample-10BT:train:1211": 0.3957054913043976,
+      "fineweb_edu:sample-10BT:train:1401": 0.3190459907054901,
+      "fineweb_edu:sample-10BT:train:1543": 0.4126504957675934,
+      "fineweb_edu:sample-10BT:train:1599": 0.2653939127922058,
+      "fineweb_edu:sample-10BT:train:1972": 0.33304598927497864,
+      "fineweb_edu:sample-10BT:train:2178": 0.31703096628189087,
+      "fineweb_edu:sample-10BT:train:2220": 0.19253414869308472,
+      "fineweb_edu:sample-10BT:train:2450": 0.4362374544143677,
+      "fineweb_edu:sample-10BT:train:303": 0.5960808992385864,
+      "fineweb_edu:sample-10BT:train:3478": 0.20537805557250977,
+      "fineweb_edu:sample-10BT:train:3733": 0.3356817066669464,
+      "fineweb_edu:sample-10BT:train:4183": 0.2757410407066345,
+      "fineweb_edu:sample-10BT:train:4258": 0.36336666345596313,
+      "fineweb_edu:sample-10BT:train:4304": 0.4707481563091278,
+      "fineweb_edu:sample-10BT:train:5056": 0.297549843788147,
+      "fineweb_edu:sample-10BT:train:5400": 0.7314550876617432,
+      "fineweb_edu:sample-10BT:train:5630": 0.15244060754776,
+      "fineweb_edu:sample-10BT:train:5767": 0.4389326572418213,
+      "fineweb_edu:sample-10BT:train:63": 0.4532172977924347,
+      "fineweb_edu:sample-10BT:train:644": 0.31194257736206055,
+      "fineweb_edu:sample-10BT:train:6806": 0.5341615676879883,
+      "fineweb_edu:sample-10BT:train:6902": 0.2167406678199768,
+      "fineweb_edu:sample-10BT:train:83": 0.24317800998687744,
+      "fineweb_edu:sample-10BT:train:855": 0.30777084827423096
+    },
+    "sparse": {
+      "fineweb_edu:sample-10BT:train:1211": 0.03209996223449707,
+      "fineweb_edu:sample-10BT:train:1401": 0.03114801086485386,
+      "fineweb_edu:sample-10BT:train:1543": 0.048934418708086014,
+      "fineweb_edu:sample-10BT:train:1599": 0.03738073259592056,
+      "fineweb_edu:sample-10BT:train:1972": 0.06485027074813843,
+      "fineweb_edu:sample-10BT:train:2178": 0.0444672629237175,
+      "fineweb_edu:sample-10BT:train:2220": 0.024130763486027718,
+      "fineweb_edu:sample-10BT:train:2450": 0.04345804825425148,
+      "fineweb_edu:sample-10BT:train:303": 0.05050603300333023,
+      "fineweb_edu:sample-10BT:train:3478": 0.028826024383306503,
+      "fineweb_edu:sample-10BT:train:3733": 0.05361686274409294,
+      "fineweb_edu:sample-10BT:train:4183": 0.08381819725036621,
+      "fineweb_edu:sample-10BT:train:4258": 0.039290618151426315,
+      "fineweb_edu:sample-10BT:train:4304": 0.036414843052625656,
+      "fineweb_edu:sample-10BT:train:5056": 0.03159058466553688,
+      "fineweb_edu:sample-10BT:train:5400": 0.05556146055459976,
+      "fineweb_edu:sample-10BT:train:5630": 0.025668052956461906,
+      "fineweb_edu:sample-10BT:train:5767": 0.05681530013680458,
+      "fineweb_edu:sample-10BT:train:63": 0.03813435882329941,
+      "fineweb_edu:sample-10BT:train:644": 0.013695228844881058,
+      "fineweb_edu:sample-10BT:train:6806": 0.043665409088134766,
+      "fineweb_edu:sample-10BT:train:6902": 0.027054201811552048,
+      "fineweb_edu:sample-10BT:train:83": 0.030240047723054886,
+      "fineweb_edu:sample-10BT:train:855": 0.03484111651778221
+    }
+  },
+  "existing_random_sparse_null_KL": {
+    "fineweb_edu:sample-10BT:train:1211": 2.178939199447632,
+    "fineweb_edu:sample-10BT:train:1401": 2.137826108932495,
+    "fineweb_edu:sample-10BT:train:1543": 2.019557738304138,
+    "fineweb_edu:sample-10BT:train:1599": 2.599070596694946,
+    "fineweb_edu:sample-10BT:train:1972": 2.5993386268615724,
+    "fineweb_edu:sample-10BT:train:2178": 2.4523581981658937,
+    "fineweb_edu:sample-10BT:train:2220": 2.0902034759521486,
+    "fineweb_edu:sample-10BT:train:2450": 2.362458515167236,
+    "fineweb_edu:sample-10BT:train:303": 2.934682512283325,
+    "fineweb_edu:sample-10BT:train:3478": 2.7381633281707765,
+    "fineweb_edu:sample-10BT:train:3733": 1.88408465385437,
+    "fineweb_edu:sample-10BT:train:4183": 2.5526614665985106,
+    "fineweb_edu:sample-10BT:train:4258": 2.4652867317199707,
+    "fineweb_edu:sample-10BT:train:4304": 2.52493953704834,
+    "fineweb_edu:sample-10BT:train:5056": 2.1435436725616457,
+    "fineweb_edu:sample-10BT:train:5400": 2.7578321933746337,
+    "fineweb_edu:sample-10BT:train:5630": 2.453298807144165,
+    "fineweb_edu:sample-10BT:train:5767": 2.8449166774749757,
+    "fineweb_edu:sample-10BT:train:63": 2.278599405288696,
+    "fineweb_edu:sample-10BT:train:644": 2.1347485065460203,
+    "fineweb_edu:sample-10BT:train:6806": 2.8813385486602785,
+    "fineweb_edu:sample-10BT:train:6902": 2.122165298461914,
+    "fineweb_edu:sample-10BT:train:83": 1.39764244556427,
+    "fineweb_edu:sample-10BT:train:855": 2.676621675491333
+  },
+  "inputs": {
+    "frozen_eval_report": {
+      "path": "phase0/data/eval_dream.json",
+      "sha256": "9d13e1f6b221d498f10b047519d37f85c9ee088548a0a3a756dae464c40b28c2"
+    },
+    "trajectory_cache": {
+      "directory": "phase0/data/cache/eval_dream_L2048_D180_S4",
+      "index": "phase0/data/cache/eval_dream_L2048_D180_S4/index.json",
+      "index_sha256": "474e98dc363e251c74d33292b1bdbd78eed7294cbbab38e84745c21b0e9d718d",
+      "selected_trajectories": [
+        {
+          "cache_sha256": "baeb11db9626d96155924b22adea6a5184d014f772a0803d3b9945b3180772d1",
+          "document_id": "fineweb_edu:sample-10BT:train:1543",
+          "trajectory_index": 0
+        },
+        {
+          "cache_sha256": "52195693c33f2ef2f9fa42319482955ea85dcecc6f4e9b4751807b401f2fc1a1",
+          "document_id": "fineweb_edu:sample-10BT:train:2450",
+          "trajectory_index": 1
+        },
+        {
+          "cache_sha256": "f33ec0d78c9e871b5e0004e3875207378c40e0fab7c8b92de92126250792b0da",
+          "document_id": "fineweb_edu:sample-10BT:train:1972",
+          "trajectory_index": 2
+        },
+        {
+          "cache_sha256": "d07b2c8304a6238ac26b986a4eb637d6bdba9e3b91c11bdf8833e8002fd738b6",
+          "document_id": "fineweb_edu:sample-10BT:train:63",
+          "trajectory_index": 3
+        },
+        {
+          "cache_sha256": "f6e3bf556e2f1628c7026ef6df6c035c3054c77e613380d588a34aecc4012e41",
+          "document_id": "fineweb_edu:sample-10BT:train:3733",
+          "trajectory_index": 4
+        },
+        {
+          "cache_sha256": "5cb93ce63002494bd009e5c4b02107d634f999b4e00a0a29ab0722d769560b90",
+          "document_id": "fineweb_edu:sample-10BT:train:1401",
+          "trajectory_index": 5
+        },
+        {
+          "cache_sha256": "b5578637039a45ae2de2380c0152ff22988ea8df724c15ecedf13fdb23abf17b",
+          "document_id": "fineweb_edu:sample-10BT:train:644",
+          "trajectory_index": 6
+        },
+        {
+          "cache_sha256": "0db40f85d1200277c7c8813e86286e7ac74b99c4500ceabcc5d0ff3ab59f0b3d",
+          "document_id": "fineweb_edu:sample-10BT:train:5630",
+          "trajectory_index": 7
+        },
+        {
+          "cache_sha256": "cdeefb8dbf07258918f74b5c27de7d4bea8f646dc659dd9e3aa429a77180f44b",
+          "document_id": "fineweb_edu:sample-10BT:train:5767",
+          "trajectory_index": 8
+        },
+        {
+          "cache_sha256": "7475494ff40729193b1a9575b4bc6df067fa11c5498651ac2cfeaaef2f0cb00c",
+          "document_id": "fineweb_edu:sample-10BT:train:2178",
+          "trajectory_index": 9
+        },
+        {
+          "cache_sha256": "bfaaf9e446ea556435a460d85d64cb953658591ad2340dd47e935c755afa5b6f",
+          "document_id": "fineweb_edu:sample-10BT:train:1599",
+          "trajectory_index": 10
+        },
+        {
+          "cache_sha256": "1c5c9ad598a5c732ddfb49a3fc0d9877b21720fd3e85b2da7ed63a8fccc9d4cd",
+          "document_id": "fineweb_edu:sample-10BT:train:5400",
+          "trajectory_index": 11
+        },
+        {
+          "cache_sha256": "9b7435298ba63a181ee59979a87964f6cb3a1e335a2d54cc75d482a252af3bdb",
+          "document_id": "fineweb_edu:sample-10BT:train:6806",
+          "trajectory_index": 12
+        },
+        {
+          "cache_sha256": "5a413e01df97055afdf83d374678e5e1bf909423e34c3e3794a77c32c9ca4ee2",
+          "document_id": "fineweb_edu:sample-10BT:train:4183",
+          "trajectory_index": 13
+        },
+        {
+          "cache_sha256": "c6fd8f7cfbe741f257795e100587b5a728200d7b3f6c65820eb89604aa834390",
+          "document_id": "fineweb_edu:sample-10BT:train:3478",
+          "trajectory_index": 14
+        },
+        {
+          "cache_sha256": "8cdce4f51c59e6f4fbda2011746e60aea27eab6fce0d637325eb3f9deeb6c86d",
+          "document_id": "fineweb_edu:sample-10BT:train:4304",
+          "trajectory_index": 15
+        },
+        {
+          "cache_sha256": "3f79eee64f869ea083a36cb8ec412e5ff430850d78ba8c2fe1097eae9e7751e4",
+          "document_id": "fineweb_edu:sample-10BT:train:303",
+          "trajectory_index": 16
+        },
+        {
+          "cache_sha256": "f1a17eecc849c287a02e528a7fc3f8db881c5743bc29889b810fd131cd144af9",
+          "document_id": "fineweb_edu:sample-10BT:train:5056",
+          "trajectory_index": 17
+        },
+        {
+          "cache_sha256": "4ce1f3bb85be9caecdb627ac63bb9e098b0d340196252e33a41f452ffe8928b3",
+          "document_id": "fineweb_edu:sample-10BT:train:855",
+          "trajectory_index": 18
+        },
+        {
+          "cache_sha256": "c0ee75247a61bb11f0c3cf6a504b46c7f789ff2cbf42e4a725d11354ed2e8ff3",
+          "document_id": "fineweb_edu:sample-10BT:train:83",
+          "trajectory_index": 19
+        },
+        {
+          "cache_sha256": "1205d8b037ec59a5360660b814eae507432bc84a867e870fa21e16e80548f807",
+          "document_id": "fineweb_edu:sample-10BT:train:1211",
+          "trajectory_index": 20
+        },
+        {
+          "cache_sha256": "9d689d4aa593d58d1eea65b8a2abffcd2a79635716e55ef34d9818e2a3f26600",
+          "document_id": "fineweb_edu:sample-10BT:train:4258",
+          "trajectory_index": 21
+        },
+        {
+          "cache_sha256": "74c1b28ccad051abfaa98ea705baff75ed2eb8cc426fc60f548ce2e1d92c07e1",
+          "document_id": "fineweb_edu:sample-10BT:train:2220",
+          "trajectory_index": 22
+        },
+        {
+          "cache_sha256": "81d9fe98a3600149c3c49a3080ba5ae006b2fab37a3736ab9e44a22a148db6ae",
+          "document_id": "fineweb_edu:sample-10BT:train:6902",
+          "trajectory_index": 23
+        }
+      ],
+      "signature": {
+        "T_ref": 128,
+        "docs": 180,
+        "format_version": 1,
+        "gen_length": 256,
+        "mask_ratio_band": [
+          0.75,
+          0.95
+        ],
+        "model": "dream",
+        "sequence_length": 2048,
+        "split": "eval",
+        "state_seed_base": 6104041,
+        "states_per_doc": 4
+      }
+    }
+  },
+  "model": "dream",
+  "purpose": "exploratory follow-up to the D2 adversarial panel",
+  "reproducibility": {
+    "git": {
+      "commit": "225f3ae3798d332feeeb13fca09a02cee2d95fc5",
+      "dirty": true,
+      "status_porcelain": [
+        "?? dream_hook_probe.py",
+        "?? gpu_smoke.py",
+        "?? llada_probe.py",
+        "?? llada_probe_a.py",
+        "?? llada_probe_b.py",
+        "?? llada_probe_c.py",
+        "?? phase0/data/a1r_report.json",
+        "?? phase0/data/a1r_report.txt",
+        "?? phase0/data/bridge_dream.json",
+        "?? phase0/data/bridge_llada.json",
+        "?? phase0/data/eval_dream.json",
+        "?? phase0/data/eval_dream.json.prenull.bak",
+        "?? phase0/data/eval_llada.json",
+        "?? phase0/data/eval_llada.json.prenull.bak",
+        "?? phase0/data/w6_null_sensitivity_llada.json",
+        "?? phase0/data/w6_nystrom_clamp_dream.json",
+        "?? phase0/data/w6_nystrom_clamp_llada.json",
+        "?? phase0/data/w6_pool_frontier_dream.json",
+        "?? phase0/data/w6_pool_frontier_llada.json",
+        "?? phase0/scripts/w6_followup.py",
+        "?? phase0/tests/test_w6_followup.py",
+        "?? w1_download.py",
+        "?? w1_model_check.py"
+      ]
+    },
+    "python": "3.12.3",
+    "script": "/home/nss/vcycle-masked-diffusion/phase0/scripts/w6_followup.py",
+    "script_sha256": "26ceb1dad8546d6ccb4039f254c929e646e7a3a7c6d9793f00aa362c171453c9",
+    "torch": "2.10.0+rocm7.13.0a20260513"
+  },
+  "schema_version": 1,
+  "seed": {
+    "mean_pattern": null,
+    "position_shuffle": {
+      "base": 6104501,
+      "schedule": "base + 1,000,003*seed_index + trajectory_index",
+      "seed_index": 0
+    },
+    "uniform": null
+  },
+  "sensitivity": {
+    "aggregation_unit": "document",
+    "cells": {
+      "pool": {
+        "mean_pattern": {
+          "F_document_median": 0.8960419618902938,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.8919130244252298,
+            "fineweb_edu:sample-10BT:train:1401": 0.8814994604417842,
+            "fineweb_edu:sample-10BT:train:1543": 0.9246579656024354,
+            "fineweb_edu:sample-10BT:train:1599": 0.9425082192890196,
+            "fineweb_edu:sample-10BT:train:1972": 0.9345525184114598,
+            "fineweb_edu:sample-10BT:train:2178": 0.8845067406463196,
+            "fineweb_edu:sample-10BT:train:2220": 0.9567976061214061,
+            "fineweb_edu:sample-10BT:train:2450": 0.8841562444720233,
+            "fineweb_edu:sample-10BT:train:303": 0.8133207996695522,
+            "fineweb_edu:sample-10BT:train:3478": 0.921534781845929,
+            "fineweb_edu:sample-10BT:train:3733": 0.8821563717867874,
+            "fineweb_edu:sample-10BT:train:4183": 0.9150504118859611,
+            "fineweb_edu:sample-10BT:train:4258": 0.9183816660468814,
+            "fineweb_edu:sample-10BT:train:4304": 0.8065997111622829,
+            "fineweb_edu:sample-10BT:train:5056": 0.9001708993553579,
+            "fineweb_edu:sample-10BT:train:5400": 0.8389288027344374,
+            "fineweb_edu:sample-10BT:train:5630": 0.9708339730969916,
+            "fineweb_edu:sample-10BT:train:5767": 0.8490224684639469,
+            "fineweb_edu:sample-10BT:train:63": 0.8659511925487318,
+            "fineweb_edu:sample-10BT:train:644": 0.9123111621303399,
+            "fineweb_edu:sample-10BT:train:6806": 0.8585946220240829,
+            "fineweb_edu:sample-10BT:train:6902": 0.9322944153461461,
+            "fineweb_edu:sample-10BT:train:83": 0.8913134632831659,
+            "fineweb_edu:sample-10BT:train:855": 0.9440216299653917
+          },
+          "KL_arm_document_median": 0.3260459899902344,
+          "KL_null_document_median": 3.469183921813965,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        },
+        "position_shuffle": {
+          "F_document_median": 0.7967838246345291,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.7413823347513571,
+            "fineweb_edu:sample-10BT:train:1401": 0.8064690044008775,
+            "fineweb_edu:sample-10BT:train:1543": 0.7272200173271028,
+            "fineweb_edu:sample-10BT:train:1599": 0.8421376067286988,
+            "fineweb_edu:sample-10BT:train:1972": 0.7839250687059552,
+            "fineweb_edu:sample-10BT:train:2178": 0.8270588973563787,
+            "fineweb_edu:sample-10BT:train:2220": 0.8811714521633894,
+            "fineweb_edu:sample-10BT:train:2450": 0.772252015979716,
+            "fineweb_edu:sample-10BT:train:303": 0.6881631645568278,
+            "fineweb_edu:sample-10BT:train:3478": 0.8887110622820035,
+            "fineweb_edu:sample-10BT:train:3733": 0.7950067822642388,
+            "fineweb_edu:sample-10BT:train:4183": 0.8153559916534022,
+            "fineweb_edu:sample-10BT:train:4258": 0.7985608670048194,
+            "fineweb_edu:sample-10BT:train:4304": 0.7469641341945823,
+            "fineweb_edu:sample-10BT:train:5056": 0.8428827829164456,
+            "fineweb_edu:sample-10BT:train:5400": 0.6096265428171523,
+            "fineweb_edu:sample-10BT:train:5630": 0.9244288332452394,
+            "fineweb_edu:sample-10BT:train:5767": 0.7884586106030091,
+            "fineweb_edu:sample-10BT:train:63": 0.7281211475133518,
+            "fineweb_edu:sample-10BT:train:644": 0.7939135618996315,
+            "fineweb_edu:sample-10BT:train:6806": 0.7710559440602316,
+            "fineweb_edu:sample-10BT:train:6902": 0.8385233192557846,
+            "fineweb_edu:sample-10BT:train:83": 0.8180049504473496,
+            "fineweb_edu:sample-10BT:train:855": 0.8212751202053125
+          },
+          "KL_arm_document_median": 0.3260459899902344,
+          "KL_null_document_median": 1.7016047239303589,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        },
+        "random_sparse": {
+          "F_document_median": 0.8516841101401711,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.8183953497166372,
+            "fineweb_edu:sample-10BT:train:1401": 0.850761486459344,
+            "fineweb_edu:sample-10BT:train:1543": 0.7956728406714908,
+            "fineweb_edu:sample-10BT:train:1599": 0.8978889172423064,
+            "fineweb_edu:sample-10BT:train:1972": 0.8718727964747338,
+            "fineweb_edu:sample-10BT:train:2178": 0.8707240375737131,
+            "fineweb_edu:sample-10BT:train:2220": 0.907887365556418,
+            "fineweb_edu:sample-10BT:train:2450": 0.8153459831723281,
+            "fineweb_edu:sample-10BT:train:303": 0.7968840251905795,
+            "fineweb_edu:sample-10BT:train:3478": 0.9249942275321786,
+            "fineweb_edu:sample-10BT:train:3733": 0.8218330020467898,
+            "fineweb_edu:sample-10BT:train:4183": 0.8919790014012055,
+            "fineweb_edu:sample-10BT:train:4258": 0.8526067338209982,
+            "fineweb_edu:sample-10BT:train:4304": 0.8135606221844688,
+            "fineweb_edu:sample-10BT:train:5056": 0.861187878932945,
+            "fineweb_edu:sample-10BT:train:5400": 0.734771720549576,
+            "fineweb_edu:sample-10BT:train:5630": 0.9378630083282791,
+            "fineweb_edu:sample-10BT:train:5767": 0.8457133522689322,
+            "fineweb_edu:sample-10BT:train:63": 0.8010982989197206,
+            "fineweb_edu:sample-10BT:train:644": 0.8538738514604808,
+            "fineweb_edu:sample-10BT:train:6806": 0.8146133962854332,
+            "fineweb_edu:sample-10BT:train:6902": 0.8978681500554814,
+            "fineweb_edu:sample-10BT:train:83": 0.8260084252888447,
+            "fineweb_edu:sample-10BT:train:855": 0.8850151849653033
+          },
+          "KL_arm_document_median": 0.3260459899902344,
+          "KL_null_document_median": 2.4528285026550294,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        },
+        "uniform": {
+          "F_document_median": 0.9227796034041345,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.911245102651798,
+            "fineweb_edu:sample-10BT:train:1401": 0.9286734691756376,
+            "fineweb_edu:sample-10BT:train:1543": 0.8896453473811086,
+            "fineweb_edu:sample-10BT:train:1599": 0.9343024040229866,
+            "fineweb_edu:sample-10BT:train:1972": 0.9312672890137574,
+            "fineweb_edu:sample-10BT:train:2178": 0.9297778274774556,
+            "fineweb_edu:sample-10BT:train:2220": 0.9451244037593485,
+            "fineweb_edu:sample-10BT:train:2450": 0.8658048296142962,
+            "fineweb_edu:sample-10BT:train:303": 0.8599076912283974,
+            "fineweb_edu:sample-10BT:train:3478": 0.9582702078859812,
+            "fineweb_edu:sample-10BT:train:3733": 0.9127404145457606,
+            "fineweb_edu:sample-10BT:train:4183": 0.9260343418499598,
+            "fineweb_edu:sample-10BT:train:4258": 0.9139415564747749,
+            "fineweb_edu:sample-10BT:train:4304": 0.8906109555977497,
+            "fineweb_edu:sample-10BT:train:5056": 0.9455126761015961,
+            "fineweb_edu:sample-10BT:train:5400": 0.8211954869584597,
+            "fineweb_edu:sample-10BT:train:5630": 0.9675877044593845,
+            "fineweb_edu:sample-10BT:train:5767": 0.9024533626998456,
+            "fineweb_edu:sample-10BT:train:63": 0.9020539972021775,
+            "fineweb_edu:sample-10BT:train:644": 0.9331318197257303,
+            "fineweb_edu:sample-10BT:train:6806": 0.8705795337333496,
+            "fineweb_edu:sample-10BT:train:6902": 0.9511667928309195,
+            "fineweb_edu:sample-10BT:train:83": 0.9592216477682707,
+            "fineweb_edu:sample-10BT:train:855": 0.9195248649583091
+          },
+          "KL_arm_document_median": 0.3260459899902344,
+          "KL_null_document_median": 4.370908737182617,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        }
+      },
+      "sparse": {
+        "mean_pattern": {
+          "F_document_median": 0.9885902825865472,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.9912318936425318,
+            "fineweb_edu:sample-10BT:train:1401": 0.9884309591683365,
+            "fineweb_edu:sample-10BT:train:1543": 0.991065517440682,
+            "fineweb_edu:sample-10BT:train:1599": 0.9919022826913776,
+            "fineweb_edu:sample-10BT:train:1972": 0.9872561536920466,
+            "fineweb_edu:sample-10BT:train:2178": 0.9838007334430834,
+            "fineweb_edu:sample-10BT:train:2220": 0.9945853410639564,
+            "fineweb_edu:sample-10BT:train:2450": 0.9884596256769219,
+            "fineweb_edu:sample-10BT:train:303": 0.9841826405359265,
+            "fineweb_edu:sample-10BT:train:3478": 0.9889869427118412,
+            "fineweb_edu:sample-10BT:train:3733": 0.9811773906242598,
+            "fineweb_edu:sample-10BT:train:4183": 0.9741775061317213,
+            "fineweb_edu:sample-10BT:train:4258": 0.9911746587785255,
+            "fineweb_edu:sample-10BT:train:4304": 0.9850394715943758,
+            "fineweb_edu:sample-10BT:train:5056": 0.9894012390803191,
+            "fineweb_edu:sample-10BT:train:5400": 0.9877650027673451,
+            "fineweb_edu:sample-10BT:train:5630": 0.9950890045958295,
+            "fineweb_edu:sample-10BT:train:5767": 0.9804575175106897,
+            "fineweb_edu:sample-10BT:train:63": 0.9887209394961726,
+            "fineweb_edu:sample-10BT:train:644": 0.9961501930518039,
+            "fineweb_edu:sample-10BT:train:6806": 0.9884407189695321,
+            "fineweb_edu:sample-10BT:train:6902": 0.9915487916069544,
+            "fineweb_edu:sample-10BT:train:83": 0.9864844438140276,
+            "fineweb_edu:sample-10BT:train:855": 0.9936629836003392
+          },
+          "KL_arm_document_median": 0.037757545709609985,
+          "KL_null_document_median": 3.469183921813965,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        },
+        "position_shuffle": {
+          "F_document_median": 0.9779917949846553,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.9790207175030856,
+            "fineweb_edu:sample-10BT:train:1401": 0.9811058413858209,
+            "fineweb_edu:sample-10BT:train:1543": 0.9676522141031964,
+            "fineweb_edu:sample-10BT:train:1599": 0.9777650819201462,
+            "fineweb_edu:sample-10BT:train:1972": 0.95792617762247,
+            "fineweb_edu:sample-10BT:train:2178": 0.9757430084140939,
+            "fineweb_edu:sample-10BT:train:2220": 0.9851069350414077,
+            "fineweb_edu:sample-10BT:train:2450": 0.9773117076967887,
+            "fineweb_edu:sample-10BT:train:303": 0.9735780134497432,
+            "fineweb_edu:sample-10BT:train:3478": 0.9843799396030476,
+            "fineweb_edu:sample-10BT:train:3733": 0.9672573959184696,
+            "fineweb_edu:sample-10BT:train:4183": 0.9438729618448088,
+            "fineweb_edu:sample-10BT:train:4258": 0.9782185080491644,
+            "fineweb_edu:sample-10BT:train:4304": 0.9804263464094403,
+            "fineweb_edu:sample-10BT:train:5056": 0.9833190141002881,
+            "fineweb_edu:sample-10BT:train:5400": 0.9703471616935997,
+            "fineweb_edu:sample-10BT:train:5630": 0.9872752756536012,
+            "fineweb_edu:sample-10BT:train:5767": 0.9726181514825744,
+            "fineweb_edu:sample-10BT:train:63": 0.9771237201940579,
+            "fineweb_edu:sample-10BT:train:644": 0.9909521779441635,
+            "fineweb_edu:sample-10BT:train:6806": 0.9812848088188438,
+            "fineweb_edu:sample-10BT:train:6902": 0.9798440101128502,
+            "fineweb_edu:sample-10BT:train:83": 0.9773682703295052,
+            "fineweb_edu:sample-10BT:train:855": 0.9797674978105628
+          },
+          "KL_arm_document_median": 0.037757545709609985,
+          "KL_null_document_median": 1.7016047239303589,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        },
+        "random_sparse": {
+          "F_document_median": 0.98445394904676,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.9852680780433734,
+            "fineweb_edu:sample-10BT:train:1401": 0.9854300540466281,
+            "fineweb_edu:sample-10BT:train:1543": 0.9757697352346176,
+            "fineweb_edu:sample-10BT:train:1599": 0.9856176540016054,
+            "fineweb_edu:sample-10BT:train:1972": 0.9750512418513019,
+            "fineweb_edu:sample-10BT:train:2178": 0.9818675497906568,
+            "fineweb_edu:sample-10BT:train:2220": 0.9884553041062016,
+            "fineweb_edu:sample-10BT:train:2450": 0.9816047359243576,
+            "fineweb_edu:sample-10BT:train:303": 0.9827899499206699,
+            "fineweb_edu:sample-10BT:train:3478": 0.9894724963676423,
+            "fineweb_edu:sample-10BT:train:3733": 0.971542222036358,
+            "fineweb_edu:sample-10BT:train:4183": 0.9671643896587446,
+            "fineweb_edu:sample-10BT:train:4258": 0.9840624550297181,
+            "fineweb_edu:sample-10BT:train:4304": 0.9855779346323695,
+            "fineweb_edu:sample-10BT:train:5056": 0.9852624487805353,
+            "fineweb_edu:sample-10BT:train:5400": 0.9798532119945225,
+            "fineweb_edu:sample-10BT:train:5630": 0.989537331171517,
+            "fineweb_edu:sample-10BT:train:5767": 0.9800291865886099,
+            "fineweb_edu:sample-10BT:train:63": 0.9832641232439592,
+            "fineweb_edu:sample-10BT:train:644": 0.9935846172029699,
+            "fineweb_edu:sample-10BT:train:6806": 0.9848454430638018,
+            "fineweb_edu:sample-10BT:train:6902": 0.9872516048438074,
+            "fineweb_edu:sample-10BT:train:83": 0.978363530802153,
+            "fineweb_edu:sample-10BT:train:855": 0.9869831747845401
+          },
+          "KL_arm_document_median": 0.037757545709609985,
+          "KL_null_document_median": 2.4528285026550294,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        },
+        "uniform": {
+          "F_document_median": 0.9908181637424889,
+          "F_document_values": {
+            "fineweb_edu:sample-10BT:train:1211": 0.9928001280861368,
+            "fineweb_edu:sample-10BT:train:1401": 0.9930364912213537,
+            "fineweb_edu:sample-10BT:train:1543": 0.9869135240766084,
+            "fineweb_edu:sample-10BT:train:1599": 0.9907464936118019,
+            "fineweb_edu:sample-10BT:train:1972": 0.9866164582062233,
+            "fineweb_edu:sample-10BT:train:2178": 0.990150527422428,
+            "fineweb_edu:sample-10BT:train:2220": 0.9931223108055041,
+            "fineweb_edu:sample-10BT:train:2450": 0.9866314546559546,
+            "fineweb_edu:sample-10BT:train:303": 0.9881299555490383,
+            "fineweb_edu:sample-10BT:train:3478": 0.9941429769522561,
+            "fineweb_edu:sample-10BT:train:3733": 0.9860624361605491,
+            "fineweb_edu:sample-10BT:train:4183": 0.9775163388493585,
+            "fineweb_edu:sample-10BT:train:4258": 0.9906945524085881,
+            "fineweb_edu:sample-10BT:train:4304": 0.9915381827200002,
+            "fineweb_edu:sample-10BT:train:5056": 0.9942151325072225,
+            "fineweb_edu:sample-10BT:train:5400": 0.9864179768984858,
+            "fineweb_edu:sample-10BT:train:5630": 0.9945423956794691,
+            "fineweb_edu:sample-10BT:train:5767": 0.9873735950512997,
+            "fineweb_edu:sample-10BT:train:63": 0.9917586816871437,
+            "fineweb_edu:sample-10BT:train:644": 0.9970642833080334,
+            "fineweb_edu:sample-10BT:train:6806": 0.9894204339178303,
+            "fineweb_edu:sample-10BT:train:6902": 0.9939044967649774,
+            "fineweb_edu:sample-10BT:train:83": 0.9949290673214178,
+            "fineweb_edu:sample-10BT:train:855": 0.990889833873176
+          },
+          "KL_arm_document_median": 0.037757545709609985,
+          "KL_null_document_median": 4.370908737182617,
+          "reportable_all_documents": true,
+          "sign": "positive",
+          "small_null_fraction": 0.0
+        }
+      }
+    },
+    "complete_document_ids": [
+      "fineweb_edu:sample-10BT:train:1543",
+      "fineweb_edu:sample-10BT:train:2450",
+      "fineweb_edu:sample-10BT:train:1972",
+      "fineweb_edu:sample-10BT:train:63",
+      "fineweb_edu:sample-10BT:train:3733",
+      "fineweb_edu:sample-10BT:train:1401",
+      "fineweb_edu:sample-10BT:train:644",
+      "fineweb_edu:sample-10BT:train:5630",
+      "fineweb_edu:sample-10BT:train:5767",
+      "fineweb_edu:sample-10BT:train:2178",
+      "fineweb_edu:sample-10BT:train:1599",
+      "fineweb_edu:sample-10BT:train:5400",
+      "fineweb_edu:sample-10BT:train:6806",
+      "fineweb_edu:sample-10BT:train:4183",
+      "fineweb_edu:sample-10BT:train:3478",
+      "fineweb_edu:sample-10BT:train:4304",
+      "fineweb_edu:sample-10BT:train:303",
+      "fineweb_edu:sample-10BT:train:5056",
+      "fineweb_edu:sample-10BT:train:855",
+      "fineweb_edu:sample-10BT:train:83",
+      "fineweb_edu:sample-10BT:train:1211",
+      "fineweb_edu:sample-10BT:train:4258",
+      "fineweb_edu:sample-10BT:train:2220",
+      "fineweb_edu:sample-10BT:train:6902"
+    ],
+    "cross_null_consistency": {
+      "arm_ranking_by_null": {
+        "mean_pattern": [
+          "sparse",
+          "pool"
+        ],
+        "position_shuffle": [
+          "sparse",
+          "pool"
+        ],
+        "random_sparse": [
+          "sparse",
+          "pool"
+        ],
+        "uniform": [
+          "sparse",
+          "pool"
+        ]
+      },
+      "arm_ranking_consistent_across_nulls": true,
+      "null_ranking_by_arm": {
+        "pool": [
+          "uniform",
+          "mean_pattern",
+          "random_sparse",
+          "position_shuffle"
+        ],
+        "sparse": [
+          "uniform",
+          "mean_pattern",
+          "random_sparse",
+          "position_shuffle"
+        ]
+      },
+      "null_ranking_consistent_across_arms": true,
+      "sign_consistent_for_each_arm": {
+        "pool": true,
+        "sparse": true
+      },
+      "signs": {
+        "pool": {
+          "mean_pattern": "positive",
+          "position_shuffle": "positive",
+          "random_sparse": "positive",
+          "uniform": "positive"
+        },
+        "sparse": {
+          "mean_pattern": "positive",
+          "position_shuffle": "positive",
+          "random_sparse": "positive",
+          "uniform": "positive"
+        }
+      }
+    },
+    "documents_complete": 24,
+    "documents_requested": 24,
+    "formula": "F = 1 - KL_arm / KL_null, then document median",
+    "llada_random_sparse_artifact_rule": {
+      "applicable": false,
+      "artifact": null,
+      "count": 4,
+      "criterion": "complete 24-document result and pool median F > 0 for at least 3 of 4 nulls",
+      "pool_nulls_outperformed": [
+        "uniform",
+        "mean_pattern",
+        "random_sparse",
+        "position_shuffle"
+      ]
+    },
+    "minimum_null_kl": 1e-06
+  },
+  "task": "null-sensitivity"
+}

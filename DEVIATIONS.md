@@ -325,3 +325,53 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     architectures rather than an independent one. The conjunction power figures
     inherit the same mismatch, which is a second reason (alongside item 23) not
     to treat them as exact design guarantees.
+26. **W6 exploratory follow-up measurements (2026-09-01).** Three measurements
+    requested after the D2 adversarial panel, all `confirmatory: false`; G0-core
+    is frozen and none of this reopens it. Scripts and outputs:
+    `phase0/scripts/w6_followup.py`, `phase0/data/w6_*.json`.
+    (a) **Nystrom clamp necessity** - see the addendum to item 15. Row sums are
+    never non-positive, but removing `clamp_min(0)` inflates the attention-output
+    relative L2 by 39-57x (LLaDA) and 4-97x (Dream), so the L x L
+    materialization that the FLOPs model charges is unavoidable for a usable
+    Nystrom here. Even the clamped variant has relative L2 0.79-1.35.
+    (b) **Pool (g, w) frontier at rho=1/8**, tuning split, 32 documents x 4
+    states, six points spanning w in {32, 64, 128, 197, 228, 251} with g solved
+    for the C-match budget at each w, plus a re-measurement of the registered
+    point. The registered point reproduced to 2.9e-7. **No point reaches the
+    sparse representative**: the best pool geometry is w=32 for LLaDA (KL
+    0.52890, 14.5x the hybrid_topk reference 0.036484) and w=64 for Dream (KL
+    0.27477, 8.4x the reference 0.032561). Plane variation is 0.529-0.679 (LLaDA)
+    and 0.275-0.362 (Dream), far too small to close an 8-19x gap. Note also that
+    the registered point (g=16, w=128) is the *worst* of the seven for LLaDA:
+    `flops.py::_c_match_candidates` solves g for budget feasibility, not for
+    fidelity, so the frozen representative is not the pool family's best
+    available geometry. This narrows - it does not remove - the claim-scope
+    caveat of item 22; rho=1/4, trained pooling and Nystrom remain unmeasured.
+    (c) **4-null sensitivity for F**, eval cache, first 24 documents x 4 states,
+    the three previously unmeasured nulls. `F = 1 - KL_arm/KL_null`, document
+    median:
+
+    | model | arm | uniform | mean_pattern | position_shuffle | random_sparse |
+    |---|---|---:|---:|---:|---:|
+    | LLaDA | pool | +0.769 | +0.333 | +0.637 | **-1.239** |
+    | LLaDA | sparse | +0.985 | +0.967 | +0.982 | +0.887 |
+    | Dream | pool | +0.923 | +0.896 | +0.797 | +0.852 |
+    | Dream | sparse | +0.991 | +0.989 | +0.978 | +0.985 |
+
+    The arm ranking is sparse > pool under **all four nulls in both models**, so
+    the family comparison does not depend on the choice of null.
+    **The mechanical artifact rule pre-specified for this run was itself
+    mis-specified and its verdict must not be used.** It declared that if the
+    LLaDA pool arm beat 3 of 4 nulls then "pool is worse than the null" would be
+    a random-sparse-specific artifact; the arm did beat 3, so the script emitted
+    `artifact: true`. But the three added nulls are **not budget-matched**:
+    `uniform_null` attends uniformly over every valid key, `mean_pattern_null`
+    uses a query-independent dense mean pattern, and `position_shuffle_null`
+    permutes dense weights. They are structure-destroying dense references, not
+    iso-information references, so a budget-constrained arm beating them is
+    expected and is no evidence about the I-matched comparison. The defensible
+    statement is narrower: **LLaDA's pool representative is worse than the null
+    only against the budget-matched random-sparse null** (I-match 256 keys versus
+    the pool's 248 retained interactions; F = -1.239, i.e. 2.24x the null's KL).
+    Claims of the form "pooling loses even to random selection" must therefore be
+    stated in the iso-budget context and not generalized to any null.
