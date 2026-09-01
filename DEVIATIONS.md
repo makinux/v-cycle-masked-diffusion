@@ -375,3 +375,25 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     the pool's 248 retained interactions; F = -1.239, i.e. 2.24x the null's KL).
     Claims of the form "pooling loses even to random selection" must therefore be
     stated in the iso-budget context and not generalized to any null.
+27. **The report's own mechanism hypothesis was refuted by our own measurement
+    (2026-09-01).** The first draft of the analysis report explained the result by
+    asserting that high-mask-rate attention is "diffuse but not low-rank". A direct
+    measurement of the teacher attention matrices (`w7_mechanism.py`, exploratory,
+    `confirmatory: false`; 8 tuning documents x 4 states x 4 layers x 4 heads = 512
+    samples per model) contradicts that assertion. The median number of singular
+    values capturing 90% of spectral energy is **43.6 (LLaDA) and 32.5 (Dream)** -
+    far below the 248 interactions per query the pooling representative can afford.
+    The attention **is** low-rank at that criterion. The hypothesis as written was
+    wrong and has been replaced in section 7.1 rather than quietly softened.
+    The replacement explanation is supported by the same measurement: low-rank does
+    not imply poolable, because pooling fixes the subspace in advance to
+    position-block indicators. Each query's top-58 keys scatter over ~36 (LLaDA) /
+    ~27 (Dream) of the 128 far-field blocks, only 26% / 44% of them fall inside a
+    +/-64 window, and the per-query selections are nearly disjoint (median pairwise
+    Jaccard 0.073 / 0.027 over 256 sampled query pairs). Two further structures
+    surfaced: (a) `rank99` is 254 / 260, i.e. the last 9% of energy needs about the
+    whole budget, and (b) a minority of layers are not low-rank at all (LLaDA layer
+    31: `rank90` 254.8, `rank99` 714.5; Dream layer 0: `rank90` 1003.2, stable rank
+    391), so the all-layer replacement used throughout this study may be rate-limited
+    by those layers. Layer-selective replacement is now recorded as the most
+    promising untested design. Nothing here touches G0-core or the S2 verdict.

@@ -404,8 +404,115 @@ def figure_4() -> None:
     _save(fig, "F4_jaccard_resolution")
 
 
+# --- F5: the mechanism -------------------------------------------------------
+
+
+def figure_5() -> None:
+    """Low-rank, yet not poolable: the subspace is not the positional one."""
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.2))
+
+    # (a) energy capture curves per layer, with the pooling budget marked
+    ax = axes[0]
+    styles = {"llada": ("-", SERIES_1), "dream": ("--", SERIES_2)}
+    for model in MODELS:
+        spectrum = _load(f"w7_spectrum_{model}.json")["aggregate"]
+        linestyle, color = styles[model]
+        for entry in spectrum["layer_breakdown"]:
+            capture = entry["metrics"]["energy_capture"]
+            ranks = sorted(int(key) for key in capture)
+            ax.plot(
+                ranks,
+                [capture[str(rank)] for rank in ranks],
+                linestyle=linestyle,
+                color=color,
+                linewidth=1.1,
+                alpha=0.55,
+                zorder=2,
+            )
+        overall = spectrum["overall"]["energy_capture"]
+        ranks = sorted(int(key) for key in overall)
+        ax.plot(
+            ranks,
+            [overall[str(rank)] for rank in ranks],
+            linestyle=linestyle,
+            color=color,
+            linewidth=2.2,
+            zorder=3,
+            label=f"{MODEL_LABEL[model]} (median)",
+        )
+    ax.axvline(248, color=INK_2, linewidth=1.0, zorder=4)
+    ax.annotate(
+        "pooling budget\n248 interactions/query",
+        (248, 0.18),
+        textcoords="offset points",
+        xytext=(-7, 0),
+        ha="right",
+        fontsize=6.5,
+        color=INK_2,
+        zorder=5,
+    )
+    ax.axhline(0.90, color=INK_MUTED, linewidth=0.8, zorder=1)
+    ax.set_xscale("log", base=2)
+    ax.set_xlabel("singular values retained (log$_2$)")
+    ax.set_ylabel("cumulative spectral energy")
+    ax.set_ylim(0, 1.02)
+    ax.set_title("Attention is low-rank — thin lines are layers", color=INK, loc="left")
+    ax.legend(loc="lower right")
+    ax.grid(axis="y")
+    ax.set_axisbelow(True)
+    _despine(ax)
+
+    # (b) why the positional subspace is the wrong one
+    ax = axes[1]
+    metrics = [
+        ("top58_local_fraction_pm64", "top-58 keys inside a ±64 window"),
+        ("top58_pair_jaccard", "Jaccard between two queries'\ntop-58 sets"),
+    ]
+    positions = np.arange(len(metrics))
+    width = 0.36
+    for offset, model in enumerate(MODELS):
+        overall = _load(f"w7_selection_{model}.json")["aggregate"]["overall"]
+        values = [overall[key]["median"] for key, _ in metrics]
+        bars = ax.barh(
+            positions + (offset - 0.5) * width,
+            values,
+            height=width - 0.03,
+            color=SERIES_1 if model == "llada" else SERIES_2,
+            edgecolor=SURFACE,
+            linewidth=1.0,
+            label=MODEL_LABEL[model],
+            zorder=3,
+        )
+        for rect, value in zip(bars, values):
+            ax.annotate(
+                f"{value:.3f}",
+                (value, rect.get_y() + rect.get_height() / 2),
+                textcoords="offset points",
+                xytext=(4, 0),
+                va="center",
+                fontsize=7,
+                color=INK_2,
+                zorder=4,
+            )
+    ax.set_yticks(positions)
+    ax.set_yticklabels([label for _, label in metrics], fontsize=7.5)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 0.62)
+    ax.set_xlabel("median over 512 samples")
+    ax.set_title("…but not in the positional subspace", color=INK, loc="left")
+    ax.legend(loc="lower right")
+    ax.grid(axis="x")
+    ax.set_axisbelow(True)
+    _despine(ax, keep=("bottom",))
+
+    fig.tight_layout()
+    _save(fig, "F5_mechanism")
+
+
 if __name__ == "__main__":
     figure_1()
     figure_2()
     figure_3()
     figure_4()
+    figure_5()
