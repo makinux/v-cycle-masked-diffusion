@@ -150,7 +150,9 @@ def git_stamp() -> str:
     try:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
         date = subprocess.run(["git", "log", "-1", "--format=%cs"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip() != ""
+        # tracked modifications only, and never the PDF that this build itself overwrites
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":!paper/技術報告.pdf"],
+                               cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip() != ""
         return f"{date} (git {sha}{'+dirty' if dirty else ''})"
     except Exception:  # noqa: BLE001
         return ""
