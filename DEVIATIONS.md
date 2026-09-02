@@ -250,7 +250,8 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     is unambiguous, and under it **LLaDA E4 becomes −0.166667 (one-sided 95%
     lower −0.166667) and FAILS**; Dream also fails. The single core pass in the
     original D2 memo was therefore produced by an unregistered aggregation
-    change. Under the registered aggregation **all eight core decisions fail**.
+    change. Under the registered aggregation **seven of the eight core decisions
+    fail**; Dream E1-P passes regardless of aggregation (corrected 2026-09-02).
     `w5_decide.py` now reports both constructions.
 22. **Registered but unexecuted measurements (2026-09-01, adversarial panel).**
     The phase-0 deliverables are incomplete against the registration, and some
@@ -430,3 +431,39 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     associated Nystrom is budget-feasible at m=32/64; it is excluded by accuracy),
     Dream's mask ratios, and the title, whose "high mask rate" is the suffix mask
     fraction (9.4-11.9% of the whole sequence).
+29. **Third review round: the third mechanism explanation is withdrawn and section
+    7.1 is demoted to a descriptive account (2026-09-02).** A third adversarial panel
+    (reviewer stance + numeric audit, different model families, asymmetric briefs)
+    reproduced every number in the W8-based sections and found the third-draft
+    mechanism claims unsupported: (a) "diffuse layers pool" rested on all-row
+    `rank90` (w7) as a proxy for diffuseness, but on the evaluated masked-suffix
+    rows `rank90` is *anti*-correlated with the per-row effective key count
+    (Spearman -0.80 LLaDA / -0.90 Dream); the flagship Dream layer 0 has the
+    smallest effective key count (40), the largest local-window mass (0.577), and
+    its block capture barely moves when the window shrinks 128 -> 32 (0.9746 ->
+    0.9721) - it is local, not diffuse; (b) the `ba_att` explanation counted
+    absolute-position blocks, but `ba_att` sorts queries and keys by L2 norm before
+    blocking and selects per 64-query block (`faithful.py`), so the coordinate
+    system and the granularity do not correspond; (c) `captured_optimal` at r=248
+    is tautological in 512/512 samples (rank used equals the row count) and the
+    random control equals the analytic r/n within 0.002, so neither carries
+    information; (d) the observed far-field block counts (35.3/29.1 and 20.8/16.3)
+    are *more* concentrated than the uniform expectation (46.1 and 25.8), so "not
+    positionally structured" is withdrawn; (e) the 128-query union sizes are
+    medians of a decade-wide distribution (99-1505 / 101-1706; Dream layer 0 =
+    1293) and are lower bounds from a 128-row sample. Also established: the
+    tuning-split best pooling point is not statistically separated from its
+    neighbours (paired bootstrap CIs cross zero; Dream is a plateau over w in
+    {16..48}), and the same (g,w) re-measured in W6 and W8 differs in every
+    document for g in {10,11,66,256} with median drift up to 1.33% while g in
+    {16,32} is bit-identical - a reproducibility caveat whose cause is unknown;
+    the run-time git state was dirty and imported-module SHAs were not recorded.
+    In LLaDA the best pooling point is not separable from `sliding_window` (12/32,
+    CI [-0.018,+0.087]); in Dream it beats it (24/32). Section 7.1 now lists what
+    the measurements support and what they do not; all three causal explanations
+    are recorded as withdrawn. Corrections applied in the same pass: Dream
+    r=158 capture is 0.999977 (not ">99.999%"), the grid solver picks the
+    budget-maximising (smallest feasible) g, row counts are 192-243 (218/219 are
+    medians), the feasible-configuration range is 8.3-23.2x, "8/8 core failures"
+    in item 21 is 7/8, and the stale "six-point sweep / same league / 26 items /
+    single passing test" phrases were removed. G0-core and S2 are untouched.
