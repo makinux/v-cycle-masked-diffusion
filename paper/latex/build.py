@@ -123,10 +123,10 @@ def preprocess(md: str) -> tuple[str, str, str]:
     assert lines[0].startswith("# "), "first line must be the title"
     title = lines[0][2:].strip()
     rest = "\n".join(lines[1:])
-    a0 = rest.index("**Abstract.**")
-    a1 = rest.index("*(Body in Japanese. 本文は日本語。)*")
-    abstract = rest[a0 + len("**Abstract.**"):a1].strip()
-    body = rest[a1 + len("*(Body in Japanese. 本文は日本語。)*"):]
+    a0 = rest.index("**要旨.**")
+    a1 = rest.index("\n## ", a0)
+    abstract = rest[a0 + len("**要旨.**"):a1].strip()
+    body = rest[a1:]
     body_lines = [l for l in body.splitlines() if l.strip() != "---"]
     body_lines = retune_table_widths(body_lines)
     body = "\n".join(body_lines)
