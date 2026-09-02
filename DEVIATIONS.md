@@ -438,7 +438,8 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     mechanism claims unsupported: (a) "diffuse layers pool" rested on all-row
     `rank90` (w7) as a proxy for diffuseness, but on the evaluated masked-suffix
     rows `rank90` is *anti*-correlated with the per-row effective key count
-    (Spearman -0.80 LLaDA / -0.90 Dream); the flagship Dream layer 0 has the
+    (Spearman -0.80 LLaDA / -0.90 Dream; the Dream value was a tie-handling
+    error and is corrected to -0.63 in #30); the flagship Dream layer 0 has the
     smallest effective key count (40), the largest local-window mass (0.577), and
     its block capture barely moves when the window shrinks 128 -> 32 (0.9746 ->
     0.9721) - it is local, not diffuse; (b) the `ba_att` explanation counted
@@ -467,3 +468,69 @@ The machine-readable forms of these entries are emitted in the pilot JSON
     medians), the feasible-configuration range is 8.3-23.2x, "8/8 core failures"
     in item 21 is 7/8, and the stale "six-point sweep / same league / 26 items /
     single passing test" phrases were removed. G0-core and S2 are untouched.
+
+30. **Fourth review round: regression check and sentence-level claim ledger;
+    arithmetic and aggregation errors corrected, section 7.1 split into
+    description and judgement (2026-09-02).** A fourth adversarial panel
+    (reviewer stance + a claim ledger that maps every declarative sentence of
+    the abstract, summary, 5.5, 5.10, 7.1, 8, 9 and the figure captions to an
+    artifact; different model families) re-audited commit 9ddd491. Ledger:
+    298 items - 207 matched recomputation, 61 derivable, 16 interpretive,
+    14 mismatched, 0 unsourced. Corrections: (a) "1.2-2.8x what dimension
+    alone predicts" was an arithmetic error (the r=158 Dream block capture
+    0.149 divided by the r=248 random baseline 0.121); the same-cell ratios
+    are 2.77 / 2.60 (LLaDA) and 1.58 / 1.94 (Dream), i.e. 1.6-2.8x - corrected
+    in the abstract, summary, 5.10, 7.1, 9 and CLAIMS; (b) the Dream
+    layer-level Spearman between all-row rank90 and effective key count
+    (-0.90 in #29) was a facilitator tie-handling error (minimum ranks); with
+    average ranks it is -0.63 over the 4 layer medians (two layers tie at
+    rank90 = 1.0) and -0.21 over 512 matched samples, while LLaDA -0.80
+    reproduces at both levels; the coefficient is replaced by the direct
+    table observation and both values are reported with their n; (c) the
+    position-block subspace has fewer than 248 dimensions in the majority of
+    evaluated rows (row-wise median 242 / 243, mean 231, min 188 over 4,608
+    rows per cell), so "the setting favours position blocks (+1 dimension)"
+    is withdrawn: row-specificity favours blocks, dimension count does not,
+    and the optimal subspace is a post-hoc oracle; (d) "29 configurations
+    measured" is corrected to 29 candidates / 23 measured everywhere,
+    including the "safe statement" in 8-9 and CLAIMS; (e) 5.10 called Dream
+    layer 0 the layer with the largest far-field mass - it has the smallest
+    (0.109) and the largest local-window mass (0.577); (f) table (a) Dream
+    random 0.122 -> 0.121; the 5% point of Dream r=158 optimal capture
+    0.756 -> 0.755; (g) "99-1706 across layers" was a per-sample range pooled
+    over both models (99-1505 / 101-1706; layer medians 134-709 / 169-1293);
+    (h) the Nystrom row in 8 justified "m <= 128 is too few" with all-row
+    rank99 from w7 (quoted as 254-714; the layer/overall values actually span
+    6-1437) despite 6.2(d) - the justification is removed; (i) the bootstrap
+    statistic in 5.5 is now stated (median of paired document differences);
+    with the mean instead, LLaDA w=48 separates from the best point
+    (CI [-0.047, -0.004]) while w=32 and the three Dream neighbours do not -
+    both are reported; (j) figure 2 plotted the ba_att R=1 point while the
+    5.7 table lists R=16 (all three R are budget-feasible: LLaDA 1.086 /
+    1.066 / 1.048, Dream 2.862 / 2.827 / 2.914); the figure now plots R=16
+    and the caption's "at the top of the band" is withdrawn (ba_att sits
+    inside the band, above hybrid_pool in both models); (k) 7.1 is
+    restructured: the descriptive block is kept and its cells are named
+    (r=248 / r=158), and the former "design implications" and "remaining
+    tension" are moved under an explicit "judgements outside the
+    measurements" heading; "fixed content-selected sets work over time" is
+    replaced by the statement that R=1 / R=4 were budget-infeasible and
+    unmeasured, so the effect of reuse is not isolated; the layer-wise
+    replacement candidate and the Nystrom expectation are labelled as author
+    judgement; (l) 7.2 no longer reads a granularity trend from ba_att, and
+    9 / the abstract no longer state the content-adaptivity dividing line as
+    a law; (m) CLAIMS.md's summary paragraph and several rows still carried
+    withdrawn claims (same dimension, not positionally structured, bracketed
+    optimum, same league, 8-19x, most promising) and were synchronised;
+    (n) editorial: figure 4/5 order, a missing blank line before 7.2, the
+    abstract shortened. During facilitation the facilitator "corrected" B's
+    within-cell entropy correlation for Dream layer 0 (-0.96) to -0.78 and
+    then found its own value to be the same tie-handling error; the paper
+    keeps -0.96 and the panel record documents the episode. (o) "per-state E2
+    is nearly flat within the band" (8) held for LLaDA only (-0.700 / -0.671 /
+    -0.696 / -0.678); in Dream |E2| falls monotonically from 0.322 to 0.251
+    (22%) towards the low-mask end of the band - both are now reported, with
+    the caveat that four states cannot establish monotonicity. Panel
+    recommendation on the pre-fix commit:
+    borderline for a reproducibility / negative-results venue, weak reject
+    for a general ML venue. G0-core and S2 are untouched.

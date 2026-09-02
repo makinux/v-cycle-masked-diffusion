@@ -199,8 +199,8 @@ def figure_2() -> None:
             if entry.get("status") != "completed":
                 continue
             member = entry["member"]
-            if member in seen and member == "ba_att":
-                continue  # R only changes refresh, not the geometry
+            if member == "ba_att" and entry.get("R") != 16:
+                continue  # plot the R=16 point, matching the table in section 5.7
             seen.add(member)
             kl = entry["tuning_fidelity"][
                 "position_pair_kl_document_median_then_across_documents_median"
